@@ -1,6 +1,5 @@
 import hashlib
 import json
-import math
 from pathlib import Path
 import subprocess
 import sys
@@ -18,9 +17,9 @@ class LyricLemmaStudyV151(unittest.TestCase):
         self.root = Path(temp.name)
         self.manifest = self.root / "manifest.json"
         self.dictionary = self.root / "dictionary.json"
-        self.write_manifest(("Kissa kissan kissaa kuusi kuusi outosana", "kissat", None))
+        self.write_manifest(("Kissa kissan kissaa voi voi outosana", "kissat", None))
         self.write_dictionary({"kissa":["kissa"], "kissan":["kissa"], "kissaa":["kissa"],
-                               "kissat":["kissa"], "kuusi":["kuusi","kuutonen"],
+                               "kissat":["kissa"], "voi":["voi","voida"],
                                "meri":["meri"]})
 
     def write_manifest(self, texts):
@@ -69,7 +68,7 @@ class LyricLemmaStudyV151(unittest.TestCase):
         self.assertIsNone(s["matched_form_reduction_fraction"])
 
     def test_ambiguous_not_guessed(self):
-        self.write_manifest(("kuusi kuusi",))
+        self.write_manifest(("voi voi",))
         s = self.run_study()["summary"]
         self.assertEqual(s["token_counts"]["ambiguous"],2)
         self.assertEqual(s["candidate_lemma_distribution"]["word_count"],0)

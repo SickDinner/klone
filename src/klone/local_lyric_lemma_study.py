@@ -93,7 +93,11 @@ def lemma_study(manifest, dictionary, *, limit=20, include_terms=False):
     if type(include_terms) is not bool:
         raise ValueError("include_terms must be boolean")
     dictionary_sha, mapping = _dictionary(dictionary)
-    catalog, objects = _prepare(manifest)
+    return _from_prepared(*_prepare(manifest), dictionary_sha=dictionary_sha,
+                          mapping=mapping, limit=limit, include_terms=include_terms)
+
+
+def _from_prepared(catalog, objects, *, dictionary_sha, mapping, limit, include_terms):
     counts = Counter()
     lemma_support = Counter()
     records = []

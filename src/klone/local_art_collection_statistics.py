@@ -133,6 +133,11 @@ def collection_statistics(items):
             if key in records and records[key]["report_sha256"] != record["report_sha256"]:
                 raise ValueError("inconsistent report for repeated source across batches")
             records.setdefault(key,record)
+    return _summarize_records(records, len(items))
+
+
+def _summarize_records(records, selection_count):
+    """Summarize already captured, deduplicated records without reopening files."""
     groups = defaultdict(list)
     for key,r in sorted(records.items()):
         kind = r["media_kind"]
@@ -153,8 +158,8 @@ def collection_statistics(items):
         })
     return {
         "schema":"klone.local_art_collection_statistics.v1",
-        "inventory":{"selection_count":len(items),"unique_record_count":len(records),
-                     "duplicate_selection_count":len(items)-len(records),
+        "inventory":{"selection_count":selection_count,"unique_record_count":len(records),
+                     "duplicate_selection_count":selection_count-len(records),
                      "records_by_media_kind":dict(sorted(Counter(
                          r["media_kind"] for r in records.values()).items()))},
         "groups":summaries,

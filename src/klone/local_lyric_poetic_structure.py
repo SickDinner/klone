@@ -101,7 +101,10 @@ def _parse(data, expected):
 
 
 def structure_study(manifest):
-    catalog, objects = _prepare(manifest)
+    return _from_prepared(*_prepare(manifest))
+
+
+def _from_prepared(catalog, objects):
     records = []
     counts = Counter()
     kinds = Counter()

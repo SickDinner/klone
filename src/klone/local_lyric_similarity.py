@@ -73,8 +73,12 @@ def _line_lcs(a,b):
 
 
 def compare_lyrics(first,second):
-    a,ar,at=_capture(first)
-    b,br,bt=_capture(second)
+    return _compare_captures(_capture(first), _capture(second))
+
+
+def _compare_captures(first,second):
+    a,ar,at=first
+    b,br,bt=second
     same=a["sha256"]==b["sha256"]
     ac,bc=Counter(ar),Counter(br)
     words=_overlap(Counter(at),Counter(bt))

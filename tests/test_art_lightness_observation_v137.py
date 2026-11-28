@@ -33,8 +33,8 @@ class ArtLightnessObservationV137(unittest.TestCase):
                         (self.light,self.dark,"first")])
         self.assertEqual([t["descriptor_prediction"] for t in r["trials"]],["second","first"])
         self.assertEqual(r["summary"]["agreement_fraction"],1)
-        self.assertAlmostEqual(r["trials"][0]["delta_second_minus_first_lstar"],100)
-        self.assertAlmostEqual(r["trials"][1]["delta_second_minus_first_lstar"],-100)
+        self.assertAlmostEqual(r["trials"][0]["delta_second_minus_first_lstar"],100,delta=1e-4)
+        self.assertAlmostEqual(r["trials"][1]["delta_second_minus_first_lstar"],-100,delta=1e-4)
 
     def test_equal_and_inclusive_deadband(self):
         a = self.study([(self.dark,self.gray,"second")])

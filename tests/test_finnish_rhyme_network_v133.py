@@ -42,7 +42,7 @@ class FinnishRhymeNetworkV133(unittest.TestCase):
         self.assertEqual(r["inventory"]["occurrences_without_candidate_edge"],3)
 
     def test_distance_limit(self):
-        r = self.study("kantaa\nkivi\nyö\nsaa\nrantaa\n")
+        r = self.study("kantaa\nkivi\nyö\nsumu\nrantaa\n")
         self.assertEqual(r["inventory"]["candidate_edge_count"],0)
 
     def test_full_counts_beyond_examples(self):

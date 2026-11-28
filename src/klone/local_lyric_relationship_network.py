@@ -76,7 +76,8 @@ def relationship_network(paths):
         all_links.join(a,b)
         if kind=="same_written_word_sequence":
             sequence.join(a,b)
-        if p["relation"] in ("identical_normalized_lines","same_normalized_lines_reordered"):
+        lines=p["overlap"]["normalized_lines"]
+        if 0<lines["shared_count"]==lines["first_count"]==lines["second_count"]:
             line_multiset.join(a,b)
         edges.append({"record_ids":[a,b],"kind":kind,
                       "source_relation":p["relation"],

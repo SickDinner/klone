@@ -68,7 +68,12 @@ def _text_bytes(value):
 
 
 def _prepare(path):
-    raw = _read(path)
+    return _prepare_bytes(_read(path))
+
+
+def _prepare_bytes(raw):
+    if len(raw)>MAX_MANIFEST_BYTES:
+        raise ValueError("manifest byte budget exceeded")
     root = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_unique_keys)
     if not isinstance(root, dict) or set(root) != {"schema", "releases"} or root["schema"] != INPUT_SCHEMA:
         raise ValueError("invalid manifest schema")

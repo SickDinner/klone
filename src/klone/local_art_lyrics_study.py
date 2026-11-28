@@ -7,8 +7,9 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import stat
 import unicodedata
+
+from .local_lyric_input import read_lyric_input
 
 MAX_BYTES = 256 * 1024
 MAX_LINES = 4096
@@ -34,16 +35,11 @@ def _fraction(n, d):
 
 
 def analyze_lyrics(path):
-    path = Path(path)
-    if not stat.S_ISREG(path.stat().st_mode):
-        raise ValueError("expected regular local UTF-8 text file")
-    with path.open("rb") as f:
-        data = f.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise ValueError("text byte limit exceeded")
-    lines = data.decode("utf-8-sig", errors="strict").splitlines()
-    if len(lines) > MAX_LINES or any(len(line) > MAX_LINE_CHARS for line in lines):
-        raise ValueError("text line limit exceeded")
+    data, lines = read_lyric_input(
+        path, max_bytes=MAX_BYTES, max_lines=MAX_LINES,
+        max_line_chars=MAX_LINE_CHARS,
+        regular_file_message="expected regular local UTF-8 text file",
+    )
 
     sections = []
     stanzas = []

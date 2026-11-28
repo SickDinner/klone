@@ -30,7 +30,10 @@ def motif_study(manifest, *, size=3, limit=20, include_phrases=False):
         raise ValueError("example limit must be an integer from 1 to 100")
     if type(include_phrases) is not bool:
         raise ValueError("include_phrases must be boolean")
-    catalog, objects = _prepare(manifest)
+    return _from_prepared(*_prepare(manifest), size=size, limit=limit, include_phrases=include_phrases)
+
+
+def _from_prepared(catalog, objects, *, size=3, limit=20, include_phrases=False):
     statuses = defaultdict(set)
     refs = Counter()
     for row in catalog["releases"]:

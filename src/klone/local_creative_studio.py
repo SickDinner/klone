@@ -202,12 +202,17 @@ def main(argv=None):
     p.add_argument("--trial",nargs=3,action="append",default=[])
     p.add_argument("--tolerance",type=float)
     p.add_argument("--observation-kind",choices=("synthetic","human_reported"))
+    p.add_argument("--overview",action="store_true",help="Add the V14.1 artwork research overview.")
     a = p.parse_args(argv)
     try:
         studio = build_studio(a.item,versions=a.version,rhythms=a.rhythm,
                               trials=[(int(i),int(j),v) for i,j,v in a.trial],
                               tolerance=a.tolerance,observation_kind=a.observation_kind)
-        doc = render_studio(studio)
+        if a.overview:
+            from .creative_studio_overview import render_overview
+            doc = render_overview(studio)
+        else:
+            doc = render_studio(studio)
     except (OSError,ValueError,EOFError,wave.Error,Image.DecompressionBombError) as exc:
         p.exit(2,"Creative Studio failed: "+str(exc)+"\n")
     print(doc)

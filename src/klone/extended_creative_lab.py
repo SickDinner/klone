@@ -16,7 +16,7 @@ from .local_art_collection_statistics import _summarize_records
 from .local_art_comparison import _compare_records
 from .finnish_syllable_study import analyze_syllables
 from .finnish_poetry_patterns import analyze_poetry
-from .local_music_pulse_study import analyze_music_pulses
+from .local_music_pulse_study import _pulses_from_audio_report
 from .icc_art_color_study import analyze_icc_colors
 from .art_metric_validation import validation_study
 from .art_reference_validation import reference_validation
@@ -42,12 +42,14 @@ def build_study(items, comparisons=()):
             raise ValueError("repeated artwork selection changed during analysis")
         by_selection[key] = rid
         paths.setdefault(rid,key[1])
-    analyzers = {"image":(analyze_icc_colors,), "audio":(analyze_music_pulses,),
+    analyzers = {"image":(analyze_icc_colors,), "audio":(),
                  "lyrics":(analyze_syllables,analyze_poetry)}
     advanced = []
     for rid,record in records.items():
-        for analyzer in analyzers[record["media_kind"]]:
-            report = analyzer(paths[rid])
+        kind = record["media_kind"]
+        reports = ([_pulses_from_audio_report(record["report"])] if kind == "audio"
+                   else (analyzer(paths[rid]) for analyzer in analyzers[kind]))
+        for report in reports:
             if report["source"]["sha256"] != record["source_sha256"]:
                 raise ValueError("source changed between base and advanced analysis")
             advanced.append({"record_id":rid,"report_schema":report["schema"],
@@ -64,7 +66,7 @@ def build_study(items, comparisons=()):
         "reference_validation":reference_validation(),
         "limitations":[
             "At most twelve explicitly selected local artworks, three explicitly selected comparisons.",
-            "Advanced analyzers reread one path per unique source; source hash mismatch aborts the whole report.",
+            "Advanced image and lyric analyzers reread one path per unique source; source hash mismatch aborts the whole report. Audio pulse descriptors reuse the captured base audio report.",
             "Matching content fingerprints do not constitute an atomic filesystem snapshot or authenticated provenance.",
             "Advanced image analysis requires RGB/RGBA; advanced lyrics assume written Finnish; all existing analyzer limits apply.",
             "Collection statistics reuse base measurements, not advanced ICC, pulse or poetry measurements.",
@@ -107,8 +109,8 @@ def render_study(study):
         '<!doctype html><html lang="en"><head><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">',
-        '<title>KLONE V12.8 | Extended creative laboratory</title><style>',CSS,
-        '</style></head><body><main><header><p class="muted">KLONE / V12.8</p>',
+        '<title>KLONE V13.1 | Extended creative laboratory</title><style>',CSS,
+        '</style></head><body><main><header><p class="muted">KLONE / V13.1</p>',
         '<h1>Extended creative laboratory</h1><p>Local descriptive research; no artistic quality score.</p></header>',
         '<nav aria-label="Report sections">',
     ]
@@ -164,7 +166,7 @@ def render_study(study):
     out.extend(['</section><section id="scope"><h2>Scope and limitations</h2>',
                 _limits(study["limitations"]),_limits(archive["limitations"]),
                 _details("Complete collection",archive),
-                '</section><footer class="muted">KLONE V12.8 / Offline static report</footer></main></body></html>'])
+                '</section><footer class="muted">KLONE V13.1 / Offline static report</footer></main></body></html>'])
     return "".join(out)
 
 

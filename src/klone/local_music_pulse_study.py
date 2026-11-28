@@ -22,7 +22,11 @@ MAX_INTERVAL_BLOCKS = 15
 
 
 def analyze_music_pulses(path):
-    report = analyze_audio(Path(path))
+    return _pulses_from_audio_report(analyze_audio(Path(path)))
+
+
+def _pulses_from_audio_report(report):
+    """Derive pulse descriptors from an already captured V11.3 audio report."""
     source = report["source"]
     rate = source["sample_rate_hz"]
     frames = source["frames"]

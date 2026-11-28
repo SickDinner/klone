@@ -7,7 +7,6 @@ import unittest
 from unittest.mock import patch
 
 from klone import local_lyric_morphology as study
-from klone.local_lyric_archive_import import _prepare
 
 
 class BackendError(Exception):
@@ -136,6 +135,11 @@ class LyricMorphologyV152(unittest.TestCase):
             study._candidate_result("a",lambda _:[{}]*101)
         with self.assertRaises(ValueError):
             study._candidate_result("a",lambda _:[None])
+
+    def test_candidate_budget(self):
+        with patch.object(study,"MAX_CANDIDATE_CHARS",1),self.assertRaisesRegex(ValueError,"candidate character budget"):
+            self.run_study()
+        self.assertEqual(self.terminated,1)
 
     def test_examples(self):
         self.write(("a a b c",))

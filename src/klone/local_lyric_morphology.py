@@ -17,6 +17,7 @@ MAX_FORMS = 100000
 MAX_ANALYSES = 100
 MAX_WORD_CHARS = 255
 MAX_EXAMPLES = 100
+MAX_CANDIDATE_CHARS = 4000000
 STATES = ("single_candidate", "ambiguous", "no_analysis", "incomplete_analysis", "unsupported_length")
 
 
@@ -73,7 +74,14 @@ def _from_prepared(catalog, objects, *, analyze, version, limit, include_terms):
         local_counts.append((digest, counts))
     if sum(aggregate.values()) != catalog["inventory"]["unique_word_tokens"]:
         raise ValueError("inconsistent corpus accounting")
-    results = {w: _candidate_result(w, analyze) for w in sorted(aggregate)}
+    results = {}
+    candidate_chars = 0
+    for w in sorted(aggregate):
+        state, candidates = _candidate_result(w, analyze)
+        candidate_chars += sum(map(len,candidates))
+        if candidate_chars > MAX_CANDIDATE_CHARS:
+            raise ValueError("morphology candidate character budget exceeded")
+        results[w] = (state, candidates)
     mapping = {w: candidates for w, (_, candidates) in results.items() if candidates}
     summary, _ = _account(aggregate, mapping)
     summary.update(_counts(aggregate, results))
@@ -109,11 +117,13 @@ def _from_prepared(catalog, objects, *, analyze, version, limit, include_terms):
                       "one_call_per_supported_distinct_form":True,
                       "contextual_disambiguation":False,"include_terms":include_terms,
                       "example_limit_per_state":limit,"max_distinct_forms":MAX_FORMS,
-                      "max_analyses_per_form":MAX_ANALYSES},
+                      "max_analyses_per_form":MAX_ANALYSES,
+                      "max_candidate_chars":MAX_CANDIDATE_CHARS},
             "summary":summary,"records":records,"examples":examples,"examples_omitted":omitted,
             "limitations":[
                 "Voikko returns isolated-word analyses, not contextually verified lemmas.",
                 "A single normalized baseform may represent several morphological readings.",
+                "Backend analysis limits may hide additional readings; absence is not completeness.",
                 "Incomplete analyses are excluded entirely rather than selecting the remaining candidate.",
                 "No analysis is not proof of an invalid word; written normalization may lose punctuation and case.",
                 "V15.1 unmapped includes no analysis, incomplete analysis and unsupported length.",

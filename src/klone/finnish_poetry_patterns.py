@@ -54,6 +54,11 @@ def _pair(a,b):
 
 
 def analyze_poetry(path):
+    return _analyze_poetry(path)
+
+
+def _analyze_poetry(path, *, on_candidate=None):
+    """Optionally stream every candidate occurrence pair to a local consumer."""
     data, lines = read_lyric_input(
         path, max_bytes=MAX_BYTES, max_lines=MAX_LINES,
         max_line_chars=MAX_LINE_CHARS,
@@ -71,9 +76,13 @@ def analyze_poetry(path):
     def count_pair(counter, a,b, scope, loc):
         label = _pair(a,b)
         counter[label] += 1
-        if label in ("one_nucleus","two_nuclei","three_or_more_nuclei") and len(examples)<MAX_EXAMPLES:
-            examples.append({"scope":scope,"positions":loc,"kind":label,
-                             "either_word_flagged":bool(a[1]["flags"] or b[1]["flags"])})
+        if label in ("one_nucleus","two_nuclei","three_or_more_nuclei"):
+            event = {"scope":scope,"positions":loc,"kind":label,
+                     "either_word_flagged":bool(a[1]["flags"] or b[1]["flags"])}
+            if len(examples)<MAX_EXAMPLES:
+                examples.append(event)
+            if on_candidate is not None:
+                on_candidate(event)
 
     for number,line in enumerate(lines,1):
         words = [] if SECTION.fullmatch(line.strip()) else TOKEN.findall(unicodedata.normalize("NFC",line))

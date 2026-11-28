@@ -15,6 +15,7 @@ MAX_TOTAL_TOKENS = 1000000
 MAX_POSTING_PAIR_VISITS = 2000000
 MAX_CANDIDATES = 20000
 MAX_TOTAL_LCS_CELLS = 8000000
+MAX_PAIR_TOKEN_VISITS = 8000000
 
 
 def _choose2(n):
@@ -70,6 +71,9 @@ def build_index(paths):
                 candidate[pair]=candidate.get(pair,0)|(1<<bit)
                 if len(candidate)>MAX_CANDIDATES:
                     raise ValueError("candidate pair budget exceeded")
+    pair_token_visits=sum(len(captures[i][2])+len(captures[j][2]) for i,j in candidate)
+    if pair_token_visits>MAX_PAIR_TOKEN_VISITS:
+        raise ValueError("candidate token work budget exceeded")
     cells=sum(cost for i,j in candidate
               if (cost:=len(captures[i][1])*len(captures[j][1]))<=MAX_LCS_CELLS)
     if cells>MAX_TOTAL_LCS_CELLS:
@@ -109,6 +113,7 @@ def build_index(paths):
                   "max_total_tokens":MAX_TOTAL_TOKENS,
                   "max_posting_pair_visits":MAX_POSTING_PAIR_VISITS,
                   "max_candidates":MAX_CANDIDATES,"max_total_lcs_cells":MAX_TOTAL_LCS_CELLS,
+                  "max_pair_token_visits":MAX_PAIR_TOKEN_VISITS,"planned_pair_token_visits":pair_token_visits,
                   "captured_bytes":total_bytes,"captured_tokens":total_tokens,
                   "posting_pair_visits":visits,"planned_lcs_cells":cells},
         "limitations":[

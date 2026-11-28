@@ -58,7 +58,10 @@ def corpus_lexicon(manifest, *, limit=20, include_words=False):
         raise ValueError("example limit must be an integer from 1 to 100")
     if type(include_words) is not bool:
         raise ValueError("include_words must be boolean")
-    catalog, objects = _prepare(manifest)
+    return _from_prepared(*_prepare(manifest), limit=limit, include_words=include_words)
+
+
+def _from_prepared(catalog, objects, *, limit=20, include_words=False):
     aggregate = Counter()
     support = Counter()
     captured = []

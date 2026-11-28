@@ -69,6 +69,7 @@ def _evaluate(reference_sha, cases, *, analyze, version, include_terms):
         results[form] = (state,candidates)
     outcomes = Counter()
     records = []
+    disclosed_chars = 0
     for index,(form,expected) in enumerate(cases,1):
         state,candidates = results[form]
         hit = expected in candidates
@@ -82,6 +83,9 @@ def _evaluate(reference_sha, cases, *, analyze, version, include_terms):
         row = {"case_index":index,"backend_state":state,"outcome":outcome,
                "candidate_count":len(candidates),"expected_lemma_present":hit}
         if include_terms:
+            disclosed_chars += len(form)+len(expected)+sum(map(len,candidates))
+            if disclosed_chars>MAX_CANDIDATE_CHARS:
+                raise ValueError("validation disclosure character budget exceeded")
             row.update(form=form,expected_lemma=expected,candidate_lemmas=list(candidates))
         records.append(row)
     n = len(cases)

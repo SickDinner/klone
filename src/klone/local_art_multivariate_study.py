@@ -16,13 +16,15 @@ from .local_art_collection_statistics import (
 MIN_RECORDS = 3
 
 
-def _profile(group):
+def _profile(group, metric_names=None):
+    if metric_names is None:
+        metric_names = METRICS[group["media_kind"]]
     rows = group["observations"]
     n = len(rows)
     features = []
     active = []
     columns = {}
-    for name in METRICS[group["media_kind"]]:
+    for name in metric_names:
         values = [r["values"][name] for r in rows]
         defined = [v for v in values if v is not None]
         f = {
@@ -77,7 +79,7 @@ def _profile(group):
         "pairs": pairs,
         "correlations": [
             _correlate(rows,a,b)
-            for a,b in combinations(METRICS[group["media_kind"]],2)
+            for a,b in combinations(metric_names,2)
         ],
     }
 

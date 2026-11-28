@@ -19,6 +19,7 @@ from .local_creative_archive import creative_archive, MAX_ITEMS
 MAX_SELECTIONS = 48
 MIN_CORRELATION_N = 3
 MIN_OUTLIER_N = 8
+CORRELATION_ULP_LIMIT = 16
 
 METRICS = {
     "image": ("mean_relative_luminance", "luminance_population_sd",
@@ -108,6 +109,12 @@ def _correlate(rows, first, second):
     if min(x)==max(x) or min(y)==max(y):
         result["status"] = "constant_variable"
         return result
+    # Numerical noise at the scale of a few representable float steps is
+    # not evidence of meaningful variation. This is not a physical tolerance.
+    if any(max(v)-min(v) <= CORRELATION_ULP_LIMIT * math.ulp(max(map(abs,v)))
+           for v in (x,y)):
+        result["status"] = "numerically_near_constant"
+        return result
     result.update(pearson_r=statistics.correlation(x,y),status="descriptive_only")
     return result
 
@@ -153,7 +160,8 @@ def collection_statistics(items):
         "groups":summaries,
         "method":{"max_selections":MAX_SELECTIONS,"quartile_method":"linear_n_minus_one",
                   "standard_deviation":"population","minimum_correlation_pairs":MIN_CORRELATION_N,
-                  "minimum_tukey_observations":MIN_OUTLIER_N},
+                  "minimum_tukey_observations":MIN_OUTLIER_N,
+                  "correlation_near_constant_ulp_limit":CORRELATION_ULP_LIMIT},
         "limitations":[
             "Explicit selections only; one observation per distinct media kind and raw-byte fingerprint.",
             "No automatic directory scan; invalid input aborts without a partial report.",
@@ -164,6 +172,7 @@ def collection_statistics(items):
             "All records equally weighted; missing values excluded per metric or correlation pair, never replaced with zero.",
             "Quartiles use linear interpolation at (n-1)*p; population SD describes only selected defined observations.",
             "Pearson correlations are descriptive, with at least three complete pairs and nonconstant variables; no causal or significance inference.",
+            "Pearson correlation suppressed when either variable spans at most 16 ULPs at its maximum absolute magnitude; numerical guard, not a measurement uncertainty model.",
             "Tukey fences are descriptive screens for n>=8 and nonzero IQR, not anomaly verdicts.",
             "Selection is not necessarily representative; no cross-medium aggregation, quality ranking or personal profiling.",
             "No original media, raw lyrics, paths, network, persistent memory or production integration.",

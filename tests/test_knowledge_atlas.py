@@ -12,6 +12,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
 
 from klone.council72 import catalog
@@ -199,6 +200,39 @@ class KnowledgeAtlasTests(unittest.TestCase):
         self.assertEqual(r["source_count"], 1)
         self.assertTrue(r["matched_sources"][0]["specialist_seed_or_topic_hit"])
         self.assertFalse(r["source_truth_verified"])
+
+    def test_mediawiki_generator_request_omits_single_page_revision_limit(self):
+        # Wikimedia returns invalidparammix when generator=search supplies
+        # several pages together with rvlimit, even if rvlimit=1.
+        response = {
+            "query": {"pages": [
+                {"ns": 0, "pageid": 7, "title": "Biology",
+                 "extract": "Biology studies life.",
+                 "revisions": [{"revid": 15, "timestamp": NOW}]},
+                {"ns": 0, "pageid": 8, "title": "Physics",
+                 "extract": "Physics studies matter.",
+                 "revisions": [{"revid": 16, "timestamp": NOW}]},
+            ]}
+        }
+        with patch("klone.knowledge_atlas.urllib.request.build_opener") as builder:
+            opener = builder.return_value
+            http_result = opener.open.return_value.__enter__.return_value
+            http_result.status = 200
+            http_result.read.return_value = json.dumps(response).encode("utf-8")
+            payload = _mediawiki_request(
+                "fi", "matematiikka",
+                user_agent="KLONE-KnowledgeAtlas/0.1 (https://github.com/SickDinner/klone)"
+            )
+            request = opener.open.call_args.args[0]
+            args = parse_qs(urlsplit(request.full_url).query)
+            self.assertEqual(args["generator"], ["search"])
+            self.assertEqual(args["gsrsearch"], ["matematiikka"])
+            self.assertEqual(args["rvprop"], ["ids|timestamp"])
+            self.assertNotIn("rvlimit", args)
+            self.assertNotIn("rvstartid", args)
+            self.assertEqual(len(_api_pages(payload, "fi")), 2)
+            self.assertEqual(opener.open.call_count, 1)
+            builder.assert_called_once()
 
     def test_api_extract_parses_known_revision_and_skips_missing(self):
         payload = {

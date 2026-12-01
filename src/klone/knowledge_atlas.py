@@ -530,7 +530,7 @@ def _mediawiki_request(language: str, query: str, *, user_agent: str,
         "gsrnamespace": "0", "gsrlimit": str(MAX_PAGES_PER_API_REQUEST),
         "prop": "extracts|revisions", "explaintext": "1",
         "exchars": "9000", "exlimit": "max",
-        "rvprop": "ids|timestamp", "rvlimit": "1",
+        "rvprop": "ids|timestamp",
         "maxlag": "5",
     })
     req = urllib.request.Request(url, headers={

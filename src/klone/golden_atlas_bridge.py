@@ -50,9 +50,16 @@ def _existing_atlas(root):
     if not dbfile.is_file():
         return None
     uri = "file:" + quote(str(dbfile), safe="/") + "?mode=ro"
-    database = sqlite3.connect(uri, uri=True, timeout=8)
-    database.row_factory = sqlite3.Row
-    database.execute("PRAGMA query_only=ON")
+    database = None
+    try:
+        database = sqlite3.connect(uri, uri=True, timeout=8)
+        database.row_factory = sqlite3.Row
+        database.execute("PRAGMA query_only=ON")
+        database.execute("SELECT name FROM sqlite_master LIMIT 1").fetchone()
+    except sqlite3.Error as exc:
+        if database is not None:
+            database.close()
+        raise GoldenError("existing Knowledge Atlas database is unreadable") from exc
     # No creation, migration, UPDATE, FTS rebuild, external request or copying.
     return database
 

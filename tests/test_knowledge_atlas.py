@@ -228,11 +228,29 @@ class KnowledgeAtlasTests(unittest.TestCase):
             self.assertEqual(args["generator"], ["search"])
             self.assertEqual(args["gsrsearch"], ["matematiikka"])
             self.assertEqual(args["rvprop"], ["ids|timestamp"])
+            # Without exintro, Wikimedia TextExtracts silently returns
+            # just one extract even when the generator finds 20 pages.
+            self.assertEqual(args["exintro"], ["1"])
+            self.assertEqual(args["exlimit"], ["max"])
+            self.assertLessEqual(int(args["exchars"][0]), 1200)
+            self.assertEqual(args["gsrlimit"], ["20"])
             self.assertNotIn("rvlimit", args)
             self.assertNotIn("rvstartid", args)
             self.assertEqual(len(_api_pages(payload, "fi")), 2)
             self.assertEqual(opener.open.call_count, 1)
             builder.assert_called_once()
+
+    def test_20_article_generator_batch_is_not_truncated_to_one(self):
+        pages = [
+            {"ns": 0, "pageid": 1000 + k, "title": f"Mathematics {k}",
+             "extract": f"Mathematics chapter {k} in a public encyclopedia.",
+             "revisions": [{"revid": 3000 + k, "timestamp": NOW}]}
+            for k in range(20)
+        ]
+        decoded = _api_pages({"query": {"pages": pages}}, "en")
+        self.assertEqual(len(decoded), 20)
+        self.assertEqual(len({p["page_id"] for p in decoded}), 20)
+        self.assertEqual(decoded[19]["revision_id"], 3019)
 
     def test_api_extract_parses_known_revision_and_skips_missing(self):
         payload = {

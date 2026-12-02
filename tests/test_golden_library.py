@@ -102,6 +102,45 @@ class GoldenLibraryTests(unittest.TestCase):
             "SELECT event_name FROM audit ORDER BY audit_id DESC LIMIT 1"
         ).fetchone()[0], "owner_unselected")
 
+    def test_owner_can_explicitly_correct_personal_meaning_and_tags(self):
+        with self.assertRaisesRegex(GoldenError, "confirm"):
+            self.lib.revise("pihkal", why="Uusi oma tulkinta")
+        before=self.lib.get("pihkal")
+        self.assertTrue(self.lib.revise(
+            "pihkal", motifs=["historia", "symbolit"],
+            why="Merkitys on nyt rajattu uuteen näkökulmaan.",
+            owner_confirmed=True
+        ))
+        now=self.lib.get("pihkal")
+        self.assertEqual(now["motifs"],["historia", "symbolit"])
+        self.assertIn("rajattu",now["owner_context"])
+        self.assertEqual(now["title"],before["title"])
+        self.assertEqual(now["added_at"],before["added_at"])
+        self.assertEqual(now["fulltext_archived"],0)
+        self.assertFalse(self.lib.revise(
+            "pihkal", motifs=["historia", "symbolit"],
+            why="Merkitys on nyt rajattu uuteen näkökulmaan.",
+            owner_confirmed=True
+        ))
+        self.assertEqual(self.lib.db.execute(
+            "SELECT event_name FROM audit ORDER BY audit_id DESC LIMIT 1"
+        ).fetchone()[0], "owner_revised")
+        self.assertEqual(self.lib.status()["gold_selected_works"],2)
+
+    def test_bounded_search_only_owner_selected_metadata(self):
+        before=self.lib.status()
+        found=self.lib.search("PiHKAL")
+        self.assertEqual(len(found["entries"]),1)
+        self.assertEqual(found["entries"][0]["entry_id"],"pihkal")
+        self.assertTrue(found["scope"].startswith("owner_selected"))
+        self.assertFalse(found["user_profile_inferred"])
+        self.assertEqual(self.lib.search("elokuva tuntematon")["entries"],[])
+        with self.assertRaises(GoldenError):
+            self.lib.search("x"*161)
+        with self.assertRaises(GoldenError):
+            self.lib.search("**")
+        self.assertEqual(self.lib.status(),before)
+
     def test_seed_unselection_can_be_explicitly_reversed(self):
         self.assertTrue(self.lib.remove("pihkal", owner_confirmed=True))
         self.assertTrue(self.lib.add(

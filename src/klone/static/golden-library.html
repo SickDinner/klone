@@ -38,7 +38,7 @@ details summary{cursor:pointer;color:#dbc895;margin-top:12px}
 .muted{font-size:.87rem;color:#aaa9a4}
 input,select,button{padding:10px 12px;border:1px solid #716b5d;border-radius:8px;background:#21242b;color:#f4efe5;font:inherit;min-width:0}
 form{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
-select{min-width:165px;flex:1}
+select{min-width:165px;flex:1}input{flex:2;min-width:180px}
 button{background:#5b4b2b;border-color:#947344;cursor:pointer;font-weight:650}
 button:hover{background:#705b35}
 .footer{margin-top:24px;border-top:1px solid #373b40;padding:15px;color:#aea89a;font-size:.85rem}
@@ -64,6 +64,12 @@ button:hover{background:#705b35}
 <span class="eyebrow">Käyttäjän nimenomaiset valinnat</span>
 <h2>Kultakantinen hylly</h2>
 <p class="muted">Vain sinun valitsemasi teokset saavat tämän erityisaseman. Kirjaluettelo sisältää ainoastaan bibliografista ja alkuperäistä toimituksellista metatietoa, ei luvattomia kopioita.</p>
+<form id="searchForm" role="search">
+<input id="searchQuery" type="search" minlength="2" maxlength="160" placeholder="Hae teosta, tekijää tai teemaa" required>
+<button type="submit">Hae kirjastosta</button>
+</form>
+<p id="searchStatus" class="muted" aria-live="polite"></p>
+<div id="searchResults" class="cards"></div>
 <div id="books" class="cards"></div>
 </section>
 <section class="panel">

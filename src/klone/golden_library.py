@@ -347,7 +347,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description="KLONE Kultakantiset – omat valinnat")
     p.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     sub = p.add_subparsers(dest="command", required=True)
-    for name in ("plan", "status", "catalog", "connections"):
+    for name in ("plan", "status", "catalog", "connections", "research"):
         sub.add_parser(name)
     add = sub.add_parser("add")
     add.add_argument("--entry-id", required=True)
@@ -371,6 +371,9 @@ def main(argv=None):
                 if args.command == "status": data = db.status()
                 elif args.command == "catalog": data = db.catalog()
                 elif args.command == "connections": data = db.connections()
+                elif args.command == "research":
+                    from .golden_research_bridge import research_questions
+                    data = research_questions(db)
                 elif args.command == "remove":
                     data = {"unselected": db.remove(
                         args.entry_id, owner_confirmed=args.owner_confirmed

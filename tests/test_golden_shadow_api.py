@@ -31,6 +31,25 @@ class GoldenShadowApiTests(unittest.TestCase):
         self.assertEqual(catalog.status_code,404)
         self.assertFalse(self.root.exists())
 
+    def test_remote_clients_cannot_enumerate_owner_gold_preferences(self):
+        with GoldenLibrary(self.root):
+            pass
+        remote_app=FastAPI()
+        remote_app.include_router(router)
+        # Starlette's ASGI transport permits an explicit simulated TCP peer.
+        with TestClient(remote_app, client=("203.0.113.91", 45678)) as remote:
+            with patch("klone.golden_shadow_api.DEFAULT_ROOT",self.root):
+                for uri in (
+                    "/api/golden-shadow/status",
+                    "/api/golden-shadow/library/catalog",
+                    "/api/golden-shadow/library/connections",
+                ):
+                    self.assertEqual(remote.get(uri).status_code,403)
+                # Fictitious cast is public, personal cultural choices are not.
+                self.assertEqual(
+                    remote.get("/api/golden-shadow/shadow/cast").status_code,200
+                )
+
     def test_owner_gold_book_catalog_and_connections_readonly(self):
         with GoldenLibrary(self.root) as db:
             before=db.status()

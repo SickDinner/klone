@@ -193,6 +193,32 @@ class NarcoGoatiaTests(unittest.TestCase):
         )
         self.assertEqual(self.atlas.status()["indexed_psychonautwiki_pages"],4)
 
+    def test_known_english_title_is_one_finnish_substance_not_duplicate(self):
+        before=self.atlas.status()["distinct_entries"]
+        payload={
+            "query":{"categorymembers":[
+                {"pageid":10101,"ns":0,"title":"Ketamine"},
+                {"pageid":10102,"ns":0,"title":"LSD"},
+                {"pageid":10103,"ns":0,"title":"S-Ketamine"},
+            ]}
+        }
+        result=self.atlas.integrate_category_response(
+            kind="substanssi",category="Category:Substance",payload=payload
+        )
+        self.assertEqual(result["linked_existing_curated_substances"],2)
+        self.assertEqual(result["new_metadata_titles"],1)
+        self.assertEqual(self.atlas.status()["distinct_entries"],before+1)
+        self.assertEqual(
+            self.atlas.get("aine-ketamiini")["sources"][0]["source_page_id"],
+            10101
+        )
+        self.assertEqual(
+            self.atlas.get("aine-lsd")["sources"][0]["source_page_id"],
+            10102
+        )
+        self.assertIsNotNone(self.atlas.get("pw-substanssi-10103"))
+        self.assertIsNone(self.atlas.get("aine-s-ketamiini"))
+
     def test_effect_catalog_uses_valid_id_and_not_substance_kind(self):
         self.atlas.integrate_category_response(
             kind="subjektiivinen_vaikutus",

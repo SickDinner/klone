@@ -1,0 +1,99 @@
+/* Kultakantiset / KLONE: escape all untrusted metadata via textContent. */
+"use strict";
+const $=id=>document.getElementById(id);
+const write=(node,tag,text,klass)=>{
+  const el=document.createElement(tag);el.textContent=String(text ?? "");
+  if(klass)el.className=klass;node.appendChild(el);return el;
+};
+const clear=id=>$(id).replaceChildren();
+const fmt=n=>new Intl.NumberFormat("fi-FI").format(Number(n)||0);
+async function get(path){
+  const res=await fetch(path,{credentials:"same-origin",cache:"no-store"});
+  const data=await res.json();
+  if(!res.ok)throw Error(data.detail||"Paikallinen tietokantahaku epäonnistui");
+  return data;
+}
+function sourceLink(host,url){
+  try{
+    const parsed=new URL(url);
+    if(parsed.protocol!=="https:"||!parsed.hostname||parsed.username||parsed.password)
+      throw Error("unsafe source link");
+    const a=write(host,"a","Avaa lähde ja digitaalinen viite");
+    a.href=parsed.href;a.target="_blank";a.rel="noopener noreferrer";
+  }catch{write(host,"span","Ei ulkoista lähdeosoitetta","muted");}
+}
+function displayBook(book){
+  const card=write($("books"),"article","","book");
+  write(card,"small","KULTAKANTINEN · "+book.kind+" · "+(book.publication_year||"vuosi avoin"));
+  write(card,"h3",book.title);
+  write(card,"div",book.author,"muted");
+  write(card,"p",book.owner_context);
+  const tags=write(card,"div","");
+  for(const motif of book.motifs)write(tags,"span",motif,"chip");
+  const extra=write(card,"details","");
+  write(extra,"summary","Alkuperä, saatavuus ja oikeudet");
+  write(extra,"p",book.rights_note,"muted");
+  write(extra,"p","Saatavuustila: "+book.digital_access,"muted");
+  sourceLink(card,book.original_url);
+  const option=document.createElement("option");
+  option.value=book.entry_id;option.textContent=book.title;
+  $("work").appendChild(option);
+}
+async function loadResearch(){
+  clear("researchQuestions");
+  const params=new URLSearchParams({limit:"40"});
+  if($("work").value)params.set("entry_id",$("work").value);
+  try{
+    const packet=await get("/api/golden-library/research?"+params.toString());
+    const partial=packet.partial_catalog_scan?" · osa teoksista odottaa vielä tarkastelua":"";
+    $("researchStatus").textContent=fmt(packet.research_questions.length)+" ehdotusta"+partial;
+    $("questionCount").textContent=fmt(packet.total_candidates_before_limit);
+    for(const entry of packet.research_questions){
+      const section=write($("researchQuestions"),"article","","question");
+      write(section,"div",entry.work_title+" · "+entry.shared_curator_theme,"tag");
+      write(section,"strong",entry.research_question_fi);
+      write(section,"p","Vertailuala: "+entry.discipline,"muted");
+      write(section,"p","Narco Goatia -käsitetunnus: "+entry.related_narco_entry_id,"muted");
+      write(section,"small","Alustava tutkimuskysymys · ei väitteen tai lähdesisällön vahvistus","muted");
+    }
+    if(!packet.research_questions.length)write($("researchQuestions"),"p","Tälle teokselle ei vielä ole kuratoituja tutkimussiltoja.","muted");
+  }catch(err){$("researchStatus").textContent="Tutkimussillat: "+err.message;}
+}
+$("filterForm").addEventListener("submit",evt=>{evt.preventDefault();loadResearch();});
+async function initialize(){
+  try{
+    const [status,catalog,edges]=await Promise.all([
+      get("/api/golden-library/status"),
+      get("/api/golden-library/catalog?limit=300"),
+      get("/api/golden-library/connections?limit=100"),
+    ]);
+    if(!status.installed){
+      $("status").textContent="Kultakantisen tietokantaa ei ole alustettu. Käytä Termuxissa klone-golden-library-phone.sh -skriptiä.";
+      return;
+    }
+    $("goldCount").textContent=fmt(status.gold_selected_works);
+    $("edgeCount").textContent=fmt(edges.connections.length);
+    $("status").textContent="Valinnat luetaan puhelimen paikallisesta SQLite-tietokannasta. Ulkoisia GPT-kutsuja: 0.";
+    for(const book of catalog.entries)displayBook(book);
+    if(status.gold_selected_works>catalog.entries.length){
+      write($("books"),"p","Kirjastossa on lisää teoksia; tämä näkymä näyttää korkeintaan 300 vanhinta.","muted");
+    }
+    for(const link of edges.connections){
+      const block=write($("connections"),"article","","edge");
+      write(block,"strong",link.left+" × "+link.right);
+      write(block,"p",link.shared_curated_motifs.join(" · "));
+      write(block,"span","Ehdotettu motiiviyhteys, ei diagnoosi","muted");
+    }
+    if(edges.partial_scan){
+      write($("connections"),"p","Vertailu on rajattu turvallisesti ensimmäisiin "+fmt(edges.scanned_work_count)+" teokseen.","muted");
+    }
+    if(edges.truncated_results){
+      write($("connections"),"p","Näytetään vain osa yhteyksistä.","muted");
+    }
+    if(!edges.connections.length){
+      write($("connections"),"p","Yhteisiä kuratoituja motiiveja ei löytynyt vielä.","muted");
+    }
+    await loadResearch();
+  }catch(err){$("status").textContent="Kirjastoa ei saatu avattua: "+err.message;}
+}
+initialize();

@@ -225,6 +225,35 @@ class GoldenLibraryTests(unittest.TestCase):
         self.assertFalse(packet["no_inference_from_user_health_or_psychology"] is False)
         self.assertFalse(packet["core_memory_write"])
 
+    def test_real_local_narco_lookup_is_optional_and_read_only(self):
+        from klone.narco_goatia_atlas import NarcoAtlas
+        narco_root=Path(self.temp.name)/"narco-goatia"
+        with NarcoAtlas(narco_root) as narco:
+            count_before=narco.status()["distinct_entries"]
+            self.assertGreater(count_before,50)
+        packet=research_questions(
+            self.lib,entry_id="pihkal",narco_root=narco_root
+        )
+        self.assertTrue(packet["narco_atlas_installed"])
+        self.assertGreater(packet["narco_reference_ids_resolved"],0)
+        self.assertTrue(all(
+            x["narco_indexed_locally"]
+            for x in packet["research_questions"]
+        ))
+        self.assertTrue(packet["narco_matches_are_index_entries_not_evidence"])
+        self.assertTrue(all(
+            x["relationship"] == "editorial_hypothesis_only"
+            for x in packet["research_questions"]
+        ))
+        with NarcoAtlas(narco_root,read_only=True) as db:
+            self.assertEqual(db.status()["distinct_entries"],count_before)
+        no_db=research_questions(
+            self.lib,entry_id="pihkal",
+            narco_root=Path(self.temp.name)/"absent"
+        )
+        self.assertFalse(no_db["narco_atlas_installed"])
+        self.assertFalse((Path(self.temp.name)/"absent").exists())
+
     def test_research_unknown_owner_work_rejected(self):
         with self.assertRaises(GoldenError):
             research_questions(self.lib, entry_id="nonexistent")

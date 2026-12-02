@@ -129,15 +129,34 @@ def _assert_public_entity(entry):
 
 
 class NarcoAtlas:
-    def __init__(self, root=None, *, max_mb=DB_BUDGET_MB):
+    def __init__(self, root=None, *, max_mb=DB_BUDGET_MB,
+                 read_only=False):
         if type(max_mb) is not int or not 8 <= max_mb <= 8192:
             raise NarcoAtlasError("database budget must be 8..8192 MB")
         self.root = checked_path(Path(
             root or Path.home() / "klone-var/narco-goatia"
         ).expanduser().absolute())
-        self.root.mkdir(parents=True, exist_ok=True)
+        if read_only and not self.root.is_dir():
+            raise NarcoAtlasError("Narco Goatia has not been initialized")
+        if not read_only:
+            self.root.mkdir(parents=True, exist_ok=True)
         self.path = checked_path(self.root / DB_NAME)
         self.max_bytes = max_mb * 1024 * 1024
+        self.read_only = read_only
+        if read_only:
+            if not self.path.is_file():
+                raise NarcoAtlasError("Narco Goatia database missing")
+            # A real SQLite read-only connection: GET cannot seed,
+            # rewrite, create tables, update the journal or mutate state.
+            database_uri = "file:" + quote(str(self.path), safe="/") + "?mode=ro"
+            self.db = sqlite3.connect(database_uri, timeout=15, uri=True)
+            self.db.row_factory = sqlite3.Row
+            self.db.execute("PRAGMA busy_timeout=15000")
+            self.fts = bool(self.db.execute(
+                "SELECT count(*) FROM sqlite_master "
+                "WHERE type='table' AND name='narco_fts'"
+            ).fetchone()[0])
+            return
         self.db = sqlite3.connect(str(self.path), timeout=15)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON")

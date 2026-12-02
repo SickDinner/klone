@@ -68,6 +68,31 @@ class GoldenShadowTests(unittest.TestCase):
         self.assertEqual(self.lib.status()["explicit_selection_provenance_receipts"],3)
         self.assertEqual(self.lib.catalog(kind="taide")[0]["title"],"Omistajan maalaus")
 
+    def test_owner_unselect_blocks_future_seed_resurrection(self):
+        with self.assertRaisesRegex(GoldenError,"confirm"):
+            self.lib.remove("pihkal")
+        self.assertTrue(self.lib.remove("pihkal",owner_confirmed=True))
+        self.assertEqual(self.lib.status()["gold_selected_works"],1)
+        self.assertEqual(self.lib.catalog()[0]["entry_id"],"tihkal")
+        self.assertEqual(
+            self.lib.db.execute(
+                "SELECT COUNT(*) FROM excluded_seed_books WHERE entry_id='pihkal'"
+            ).fetchone()[0],1
+        )
+        self.assertFalse(self.lib.remove("pihkal",owner_confirmed=True))
+        with GoldenLibrary(self.root) as reopened:
+            self.assertEqual(reopened.status()["gold_selected_works"],1)
+            self.assertEqual(reopened.catalog()[0]["entry_id"],"tihkal")
+            # No automatic restoration even after multiple starts.
+        with GoldenLibrary(self.root) as again:
+            self.assertEqual(again.status()["gold_selected_works"],1)
+        self.assertEqual(
+            self.lib.db.execute(
+                "SELECT event_name FROM audit ORDER BY audit_id DESC LIMIT 1"
+            ).fetchone()[0],"owner_unselected"
+        )
+        self.assertFalse(self.lib.status()["core_memory_write"])
+
     def test_read_only_sqlite_cannot_modify_gold_or_receipts(self):
         before=self.lib.status()["gold_selected_works"]
         with GoldenLibrary(self.root,read_only=True) as db:

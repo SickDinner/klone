@@ -56,6 +56,15 @@ async function loadResearch(){
       write(section,"strong",entry.research_question_fi);
       write(section,"p","Vertailuala: "+entry.discipline,"muted");
       write(section,"p","Narco Goatia -käsitetunnus: "+entry.related_narco_entry_id,"muted");
+      if(entry.narco_indexed_locally){
+        write(section,"p","Paikallisesta Narco Goatiasta: "+entry.narco_title_fi+
+          " · näyttöluokka: "+entry.narco_evidence_status,"muted");
+        for(const ref of (entry.narco_public_source_refs||[]).slice(0,2)){
+          sourceLink(section,ref.source_url);
+        }
+      }else{
+        write(section,"p","Tätä käsitettä ei ole vielä varmennettu paikallisesta Narco Goatia -indeksistä.","muted");
+      }
       write(section,"small","Alustava tutkimuskysymys · ei väitteen tai lähdesisällön vahvistus","muted");
     }
     if(!packet.research_questions.length)write($("researchQuestions"),"p","Tälle teokselle ei vielä ole kuratoituja tutkimussiltoja.","muted");

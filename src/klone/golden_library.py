@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+from urllib.parse import urlsplit
 
 DB_NAME = "golden_library.sqlite3"
 CANON_VERSION = "klone-golden-library-v1"
@@ -107,10 +108,13 @@ def validate_item(item):
         type(t) is str and MOTIF.fullmatch(t) for t in motifs
     ):
         raise GoldenError("unsafe or duplicate motifs")
-    if not item["original_url"].startswith(("https://", "owner://")):
-        raise GoldenError("source URL must be an HTTPS source or owner placeholder")
-    if "@" in item["original_url"].split("/")[2]:
-        raise GoldenError("embedded URL credentials are forbidden")
+    if item["original_url"] != "owner://no-source-link":
+        u = urlsplit(item["original_url"])
+        if (u.scheme != "https" or not u.hostname or
+            u.username is not None or u.password is not None or
+            u.port not in (None, 443) or
+            len(item["original_url"]) > 700):
+            raise GoldenError("source URL must be safe HTTPS or owner placeholder")
 
 
 class GoldenLibrary:
@@ -236,19 +240,29 @@ class GoldenLibrary:
             """, (entry_id, SOURCES[1], _utc()))
         return True
 
-    def catalog(self, *, kind=None, limit=100):
+    def catalog(self, *, kind=None, limit=100, offset=0):
         if kind is not None and kind not in TYPES:
             raise GoldenError("unsupported media kind")
         if type(limit) is not int or not 1 <= limit <= 300:
             raise GoldenError("invalid result limit")
+        if type(offset) is not int or not 0 <= offset <= MAX_ENTRIES:
+            raise GoldenError("invalid pagination offset")
         sql = "SELECT * FROM works "
         params = []
         if kind:
             sql += "WHERE kind=? "
             params.append(kind)
-        sql += "ORDER BY publication_year, entry_id LIMIT ?"
-        params.append(limit)
+        sql += "ORDER BY publication_year, entry_id LIMIT ? OFFSET ?"
+        params.extend([limit, offset])
         return [self._row(row) for row in self.db.execute(sql, params)]
+
+    def get(self, entry_id):
+        if type(entry_id) is not str or not IDENTITY.fullmatch(entry_id):
+            raise GoldenError("invalid work id")
+        row = self.db.execute(
+            "SELECT * FROM works WHERE entry_id=?", (entry_id,)
+        ).fetchone()
+        return self._row(row) if row else None
 
     @staticmethod
     def _row(row):
@@ -256,16 +270,19 @@ class GoldenLibrary:
         d["motifs"] = json.loads(d.pop("motifs_json"))
         return d
 
-    def _all(self):
-        return [self._row(x) for x in self.db.execute(
-            "SELECT * FROM works ORDER BY entry_id"
-        ).fetchall()]
+    def connections(self, *, limit=100, scan_cap=300):
+        """Reviewable candidate pairs. Bound O(n²) over sampled Gold works.
 
-    def connections(self, *, limit=100):
-        """Explanatory hypotheses, never confirmed personal psychological traits."""
+        Explicitly report when the cap excludes works rather than claiming
+        to compare the entire library. A later offline graph index can
+        replace this intentionally conservative algorithm.
+        """
         if type(limit) is not int or not 1 <= limit <= 250:
             raise GoldenError("bad connection limit")
-        rows = self._all()
+        if type(scan_cap) is not int or not 2 <= scan_cap <= 300:
+            raise GoldenError("connection scan cap must be 2..300")
+        total = self.db.execute("SELECT COUNT(*) FROM works").fetchone()[0]
+        rows = self.catalog(limit=scan_cap)
         links = []
         for i, a in enumerate(rows):
             for b in rows[i+1:]:
@@ -285,6 +302,11 @@ class GoldenLibrary:
         return {
             "kind": "klone-golden-connection-map-v1",
             "connections": links[:limit],
+            "scanned_work_count": len(rows),
+            "total_selected_works": total,
+            "partial_scan": total > len(rows),
+            "candidate_pairs_with_shared_tags": len(links),
+            "truncated_results": len(links) > limit,
             "member_preference_inference_without_consent": False,
             "model_api_calls": 0, "core_memory_write": False,
         }

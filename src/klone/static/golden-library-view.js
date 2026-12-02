@@ -13,12 +13,12 @@ async function get(path){
   if(!res.ok)throw Error(data.detail||"Paikallinen tietokantahaku epäonnistui");
   return data;
 }
-function sourceLink(host,url){
+function sourceLink(host,url,label="Avaa lähde ja digitaalinen viite"){
   try{
     const parsed=new URL(url);
     if(parsed.protocol!=="https:"||!parsed.hostname||parsed.username||parsed.password)
       throw Error("unsafe source link");
-    const a=write(host,"a","Avaa lähde ja digitaalinen viite");
+    const a=write(host,"a",label);
     a.href=parsed.href;a.target="_blank";a.rel="noopener noreferrer";
   }catch{write(host,"span","Ei ulkoista lähdeosoitetta","muted");}
 }
@@ -111,8 +111,8 @@ async function loadAtlas(){
         " · "+link.article.revision_at,"muted");
       write(section,"p","Lisenssi: "+link.article.license_name+
         (link.article.stored_article_truncated?" · paikallinen teksti osittainen":""),"muted");
-      sourceLink(section,link.article.revision_url);
-      sourceLink(section,link.article.attribution_url);
+      sourceLink(section,link.article.revision_url,"Avaa artikkelin täsmällinen versio");
+      sourceLink(section,link.article.attribution_url,"Avaa artikkelin muokkaushistoria");
       write(section,"p","Kuratoitu ehdotettu yhteys, ei sisällöllisen tai tieteellisen väitteen vahvistus.","muted");
     }
     if(!packet.matched_links.length)write($("atlasResults"),"p",
@@ -122,6 +122,20 @@ async function loadAtlas(){
   }
 }
 $("atlasForm").addEventListener("submit",evt=>{evt.preventDefault();loadAtlas();});
+async function runHealth(){
+  $("healthStatus").textContent="Tarkistetaan paikallisen kirjastotiedoston eheyttä…";
+  try{
+    const result=await get("/api/golden-library/health");
+    $("healthStatus").textContent=
+      (result.sqlite_quick_check_ok?"SQLite-rakenne kunnossa":"SQLite-tarkistus ilmoitti virheen")+
+      " · "+fmt(result.selected_works)+" Kultakantista"+
+      " · "+fmt(result.selection_and_revision_audit_events)+" auditointitapahtumaa"+
+      " · tieteellisiä väitteitä ei vahvistettu";
+  }catch(err){
+    $("healthStatus").textContent="Paikallinen tarkistus epäonnistui: "+err.message;
+  }
+}
+$("healthButton").addEventListener("click",runHealth);
 $("searchForm").addEventListener("submit",evt=>{evt.preventDefault();loadSearch();});
 $("filterForm").addEventListener("submit",evt=>{evt.preventDefault();loadResearch();loadAtlas();});
 async function initialize(){

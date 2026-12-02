@@ -26,14 +26,19 @@ case "$MODE" in
     PYTHONPATH="$ROOT/src" "$PY" -m klone.golden_library \
       --root "$GOLD" "$MODE"
     ;;
-  add|remove)
+  search)
+    QUERY="${2:-PiHKAL}"
+    PYTHONPATH="$ROOT/src" "$PY" -m klone.golden_library \
+      --root "$GOLD" search "$QUERY"
+    ;;
+  add|remove|revise)
     shift
     # Owner must explicitly provide --owner-confirmed to edit Gold selection.
     PYTHONPATH="$ROOT/src" "$PY" -m klone.golden_library \
       --root "$GOLD" "$MODE" "$@"
     ;;
   *)
-    echo "Käyttö: bash scripts/klone-golden-library-phone.sh [test|init|status|plan|catalog|connections|research|add|remove]"
+    echo "Käyttö: bash scripts/klone-golden-library-phone.sh [test|init|status|plan|catalog|connections|research|search|add|remove|revise]"
     exit 2
     ;;
 esac

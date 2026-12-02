@@ -10,6 +10,7 @@ from .narco_goatia_atlas import (
     DB_NAME, KIND_ORDER, NarcoAtlas, NarcoAtlasError,
     council_view,
 )
+from .narco_goatia_book import plan as book_plan
 from .narco_goatia_topics import (
     COUNCIL_RING_LENSES, SOURCES, blueprint,
 )
@@ -54,6 +55,11 @@ def get_status():
         s = atlas.status()
         s["installed"] = True
         return s
+
+
+@router.get("/book")
+def get_book():
+    return book_plan()
 
 
 @router.get("/jung")

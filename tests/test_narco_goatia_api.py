@@ -60,6 +60,28 @@ class NarcoGoatiaApiTests(unittest.TestCase):
         self.assertIn("/api/knowledge-atlas/status",paths)
         self.assertIn("/council72",paths)
 
+    def test_initialized_api_uses_real_sqlite_read_only_connection(self):
+        import sqlite3
+        with NarcoAtlas(self.root) as db:
+            before=db.status()["distinct_entries"]
+        with NarcoAtlas(self.root,read_only=True) as db:
+            self.assertTrue(db.read_only)
+            self.assertEqual(db.status()["distinct_entries"],before)
+            with self.assertRaises(sqlite3.OperationalError):
+                db.db.execute(
+                    "INSERT INTO activity(event,outcome,timestamp) "
+                    "VALUES('unapproved','should-fail','2026-01-01')"
+                )
+        with patch("klone.narco_goatia_api.DEFAULT_ROOT",self.root):
+            self.assertEqual(
+                self.client.get("/api/narco-goatia/status").json()[
+                    "distinct_entries"
+                ],before
+            )
+            self.assertEqual(
+                self.client.get("/api/narco-goatia/jung").status_code,200
+            )
+
     def test_jung_and_research_usable_in_finnish(self):
         with NarcoAtlas(self.root) as atlas:
             self.assertGreater(atlas.status()["distinct_entries"],50)

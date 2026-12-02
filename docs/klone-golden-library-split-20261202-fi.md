@@ -48,6 +48,8 @@ Kultakantisten kuratoidut teemat voidaan yhdistää Narco Goatian julkisiin käs
 
 Motiiviosuma ei vahvista väitettä teoksen varsinaisesta sisällöstä, tieteellisestä tuloksesta tai käyttäjän persoonallisuudesta. Ei GPT-kutsuja, ei automaattisia tutkimuskokeita.
 
+Jos paikallinen Narco Goatia -tietokanta on jo olemassa, tutkimussilta varmistaa siihen viitattujen käsitetunnusten olemassaolon aidolla SQLite mode=ro -avaamisella. Hakupaketti näyttää käsitteen suomalaisen nimen ja näyttöluokan sekä jo indeksoidut julkiset lähdeviitteet. Jos tietokantaa ei ole, haku merkitään keskeneräiseksi eikä uutta tietokantaa luoda. Lähteen löytyminen indeksistä ei ole tieteellisen väitteen varmennus.
+
 ## 5. Android / Termux
 
 Käyttö ja testaus:

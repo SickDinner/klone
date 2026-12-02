@@ -12,6 +12,7 @@ from .limbo_external_api import router as limbo_external_router
 from .limbo_atlas_api import router as limbo_atlas_router
 from .knowledge_atlas_api import router as knowledge_atlas_router
 from .narco_goatia_api import router as narco_goatia_router
+from .golden_shadow_api import router as golden_shadow_router
 from .audit import AuditService
 from .config import Settings, load_settings, settings
 from .contracts import APP_VERSION, BOOTSTRAP_TASK_ID
@@ -110,6 +111,7 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     app.include_router(limbo_atlas_router)
     app.include_router(knowledge_atlas_router)
     app.include_router(narco_goatia_router)
+    app.include_router(golden_shadow_router)
     app.include_router(v1_router)
 
     @app.get("/", include_in_schema=False)
@@ -142,6 +144,10 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     @app.get("/narco-goatia", include_in_schema=False)
     def narco_goatia_dashboard() -> FileResponse:
         return FileResponse(STATIC_DIR / "narco-goatia.html")
+
+    @app.get("/golden-shadow", include_in_schema=False)
+    def golden_shadow_dashboard() -> FileResponse:
+        return FileResponse(STATIC_DIR / "golden-shadow.html")
 
     return app
 

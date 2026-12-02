@@ -173,10 +173,7 @@ class GoldenLibraryApiTests(unittest.TestCase):
         absent_root=Path(self.temp.name)/"not-installed-atlas"
         absent_narco=Path(self.temp.name)/"not-installed-narco"
         with patch("klone.golden_library_api.DEFAULT_ROOT",self.root):
-            with patch("klone.golden_overview.Path") as unused:
-                pass  # The source roots are patched through the function itself below.
             from klone.golden_overview import overview
-            from klone.golden_library_api import get_overview
             with patch("klone.golden_library_api.overview",
                        side_effect=lambda db: overview(
                            db,atlas_root=absent_root,narco_root=absent_narco)):

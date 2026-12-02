@@ -22,8 +22,8 @@ function sourceLink(host,url){
     a.href=parsed.href;a.target="_blank";a.rel="noopener noreferrer";
   }catch{write(host,"span","Ei ulkoista lähdeosoitetta","muted");}
 }
-function displayBook(book){
-  const card=write($("books"),"article","","book");
+function displayBook(book, target=$("books"), addToFilter=true){
+  const card=write(target,"article","","book");
   write(card,"small","KULTAKANTINEN · "+book.kind+" · "+(book.publication_year||"vuosi avoin"));
   write(card,"h3",book.title);
   write(card,"div",book.author,"muted");
@@ -35,9 +35,11 @@ function displayBook(book){
   write(extra,"p",book.rights_note,"muted");
   write(extra,"p","Saatavuustila: "+book.digital_access,"muted");
   sourceLink(card,book.original_url);
-  const option=document.createElement("option");
-  option.value=book.entry_id;option.textContent=book.title;
-  $("work").appendChild(option);
+  if(addToFilter){
+    const option=document.createElement("option");
+    option.value=book.entry_id;option.textContent=book.title;
+    $("work").appendChild(option);
+  }
 }
 async function loadResearch(){
   clear("researchQuestions");
@@ -59,6 +61,20 @@ async function loadResearch(){
     if(!packet.research_questions.length)write($("researchQuestions"),"p","Tälle teokselle ei vielä ole kuratoituja tutkimussiltoja.","muted");
   }catch(err){$("researchStatus").textContent="Tutkimussillat: "+err.message;}
 }
+async function loadSearch(){
+  clear("searchResults");
+  try{
+    const params=new URLSearchParams({q:$("searchQuery").value.trim(),limit:"50"});
+    const found=await get("/api/golden-library/search?"+params.toString());
+    $("searchStatus").textContent=fmt(found.entries.length)+" osumaa (ainoastaan valittujen teosten metadata).";
+    for(const entry of found.entries){
+      displayBook(entry,$("searchResults"),false);
+    }
+  }catch(err){
+    $("searchStatus").textContent="Haku epäonnistui: "+err.message;
+  }
+}
+$("searchForm").addEventListener("submit",evt=>{evt.preventDefault();loadSearch();});
 $("filterForm").addEventListener("submit",evt=>{evt.preventDefault();loadResearch();});
 async function initialize(){
   try{

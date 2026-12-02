@@ -62,15 +62,18 @@ def get_catalog(
     request: Request,
     kind: str | None = None,
     limit: int = Query(default=100, ge=1, le=300),
+    offset: int = Query(default=0, ge=0, le=20000),
 ):
     _local_only(request)
     if kind is not None and kind not in TYPES:
         raise HTTPException(status_code=400, detail="tuntematon mediatyyppi")
     with _existing() as library:
-        entries = library.catalog(kind=kind, limit=limit)
+        entries = library.catalog(kind=kind, limit=limit, offset=offset)
     return {
         "kind": "klone-golden-catalog-v1",
         "entries": entries,
+        "limit": limit,
+        "offset": offset,
         "owner_selected_not_scientific_evidence": True,
         "copyrighted_fulltext_archived": False,
         "model_api_calls": 0,
@@ -102,14 +105,14 @@ def get_research(
 @router.get("/entry/{entry_id}")
 def get_entry(request: Request, entry_id: str):
     _local_only(request)
-    if len(entry_id) > 120:
-        raise HTTPException(status_code=400, detail="teostunnus liian pitkä")
-    with _existing() as library:
-        rows = [e for e in library.catalog(limit=300)
-                if e["entry_id"] == entry_id]
-    if not rows:
+    try:
+        with _existing() as library:
+            record = library.get(entry_id)
+    except GoldenError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    if record is None:
         raise HTTPException(status_code=404, detail="teosta ei löydy")
     return {
         "kind": "klone-golden-entry-v1",
-        "entry": rows[0], "model_api_calls": 0, "core_memory_write": False,
+        "entry": record, "model_api_calls": 0, "core_memory_write": False,
     }

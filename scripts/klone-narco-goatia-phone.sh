@@ -49,6 +49,12 @@ case "$MODE" in
     PYTHONPATH="$ROOT/src" "$PY" -m klone.narco_goatia_atlas \
       --root "$ATLAS" council "$RING" "$QUERY"
     ;;
+  book)
+    OUT="$ATLAS/narco-goatia-book-outline-$(date +%Y%m%d-%H%M%S)-$.md"
+    mkdir -p "$ATLAS"
+    PYTHONPATH="$ROOT/src" "$PY" -m klone.narco_goatia_book       --output "$OUT"
+    echo "Sisällysluetteloluonnos: $OUT"
+    ;;
   collect)
     # This is indexing, NOT full-text mirroring. Only PUBLIC metadata
     # from PsychonautWiki. Erowid has no crawler.
@@ -73,7 +79,7 @@ case "$MODE" in
       --contact "${KLONE_NARCO_CONTACT:-https://github.com/SickDinner/klone}"
     ;;
   *)
-    echo "Käyttö: bash scripts/klone-narco-goatia-phone.sh [test|plan|status|search|list|jung|research|council|collect]"
+    echo "Käyttö: bash scripts/klone-narco-goatia-phone.sh [test|plan|status|search|list|jung|research|council|book|collect]"
     exit 2
     ;;
 esac

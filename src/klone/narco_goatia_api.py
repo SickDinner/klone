@@ -25,7 +25,7 @@ def _existing():
         raise HTTPException(
             status_code=404, detail="Narco Goatia not initialized in Termux"
         )
-    return NarcoAtlas(DEFAULT_ROOT)
+    return NarcoAtlas(DEFAULT_ROOT, read_only=True)
 
 
 @router.get("/plan")

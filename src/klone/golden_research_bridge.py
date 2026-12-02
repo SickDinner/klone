@@ -85,6 +85,7 @@ def research_questions(library: GoldenLibrary, *, entry_id=None, limit=30,
                 "work_content_examined": False,
                 "narco_claim_verified": False,
             })
+    visible = topics[:limit]
     # Resolve curated subject IDs against a *real*, installed local
     # Narco Goatia DB without creating it, writing to it or reaching network.
     # No scientific validity is implied by an ID being present.
@@ -94,7 +95,7 @@ def research_questions(library: GoldenLibrary, *, entry_id=None, limit=30,
     resolved = 0
     if installed:
         with NarcoAtlas(root, read_only=True) as narco:
-            for question in topics:
+            for question in visible:
                 entry = narco.get(question["related_narco_entry_id"])
                 if entry is None:
                     question["narco_indexed_locally"] = False
@@ -111,7 +112,7 @@ def research_questions(library: GoldenLibrary, *, entry_id=None, limit=30,
                     for src in entry["sources"][:2]
                 ]
     else:
-        for question in topics:
+        for question in visible:
             question["narco_indexed_locally"] = False
 
     return {
@@ -119,7 +120,7 @@ def research_questions(library: GoldenLibrary, *, entry_id=None, limit=30,
         "work_count": len(entries),
         "total_selected_works": total,
         "partial_catalog_scan": entry_id is None and total > len(entries),
-        "research_questions": topics[:limit],
+        "research_questions": visible,
         "total_candidates_before_limit": len(topics),
         "narco_atlas_installed": installed,
         "narco_reference_ids_resolved": resolved,

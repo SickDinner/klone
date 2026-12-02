@@ -185,6 +185,10 @@ class GoldenLibrary:
         if selection_source == SOURCES[0] and not allow_seed:
             raise GoldenError("conversation owner selections cannot be forged")
         validate_item(item)
+        if self.db.execute(
+            "SELECT 1 FROM works WHERE entry_id=?", (item["entry_id"],)
+        ).fetchone():
+            return False  # duplicate selection never overrides owner notes
         if allow_seed and self.db.execute(
             "SELECT 1 FROM excluded_seed_books WHERE entry_id=?",
             (item["entry_id"],)

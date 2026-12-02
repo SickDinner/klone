@@ -13,6 +13,7 @@ from klone.narco_goatia_atlas import (
     _category_request, _digest, _safe_source_url, _slug,
     collect_category_index, council_view, main,
 )
+from klone.narco_goatia_book import plan as book_plan, render_markdown
 from klone.narco_goatia_topics import (
     ALTERED_STATES, COUNCIL_RING_LENSES,
     JUNG_CONCEPTS, RESEARCH_LEADS, SOURCES,
@@ -41,6 +42,40 @@ class NarcoGoatiaTests(unittest.TestCase):
         self.root = Path(self.temp.name) / "narco"
         self.atlas = NarcoAtlas(self.root)
         self.addCleanup(self.atlas.db.close)
+
+    def test_book_has_96_original_finnish_chapter_outlines_not_fulltext(self):
+        plan = book_plan()
+        self.assertEqual(plan["volume_count"], 12)
+        self.assertEqual(plan["chapter_count"], 96)
+        self.assertEqual(plan["chapters_written"], 0)
+        self.assertFalse(plan["licensed_source_fulltext_included"])
+        self.assertFalse(plan["erowid_experiences_copied"])
+        self.assertFalse(plan["user_private_experience_logs_collected"])
+        ids = [chapter["chapter_id"]
+               for v in plan["volumes"] for chapter in v["chapters"]]
+        self.assertEqual(len(ids),len(set(ids)))
+        self.assertTrue(all(
+            c["content_status"]=="suunniteltu_ei_kirjoitettu"
+            for v in plan["volumes"] for c in v["chapters"]
+        ))
+        text = render_markdown()
+        self.assertIn("C. G. Jung",text)
+        self.assertIn("Erowid",text)
+        self.assertEqual(text.count("### 03-"),8)
+
+    def test_index_script_is_offline_by_default_and_valid_bash(self):
+        import shutil,subprocess
+        script=Path(__file__).resolve().parents[1]/(
+            "scripts/klone-narco-goatia-phone.sh"
+        )
+        source=script.read_text(encoding="utf-8")
+        self.assertIn("KLONE_NARCO_PUBLIC_INDEX_APPROVAL",source)
+        self.assertIn("  book)",source)
+        self.assertIn("  test)",source)
+        if shutil.which("bash"):
+            p=subprocess.run(["bash","-n",str(script)],
+                             capture_output=True,text=True,check=False)
+            self.assertEqual(p.returncode,0,p.stderr)
 
     def test_seed_contains_public_jung_and_non_drug_states(self):
         state = self.atlas.status()

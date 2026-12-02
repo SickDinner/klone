@@ -528,8 +528,11 @@ def _mediawiki_request(language: str, query: str, *, user_agent: str,
         "action": "query", "format": "json", "formatversion": "2",
         "generator": "search", "gsrsearch": query,
         "gsrnamespace": "0", "gsrlimit": str(MAX_PAGES_PER_API_REQUEST),
+        # TextExtracts returns multiple extracts only with exintro=1.
+        # exchars is capped at 1200 by the upstream extension.
+        # Full article text for 72k pages comes from official XML exports.
         "prop": "extracts|revisions", "explaintext": "1",
-        "exchars": "9000", "exlimit": "max",
+        "exintro": "1", "exchars": "1100", "exlimit": "max",
         "rvprop": "ids|timestamp",
         "maxlag": "5",
     })

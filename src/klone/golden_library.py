@@ -167,6 +167,10 @@ class GoldenLibrary:
             user_selection_origin TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS excluded_seed_books (
+            entry_id TEXT PRIMARY KEY,
+            disabled_by_owner_at TEXT NOT NULL
+        );
         """)
         for item in SEED_GOLD:
             self.add(item, selection_source=SOURCES[0], allow_seed=True)
@@ -185,10 +189,20 @@ class GoldenLibrary:
         if selection_source == SOURCES[0] and not allow_seed:
             raise GoldenError("conversation owner selections cannot be forged")
         validate_item(item)
+        if allow_seed and self.db.execute(
+            "SELECT 1 FROM excluded_seed_books WHERE entry_id=?",
+            (item["entry_id"],)
+        ).fetchone():
+            return False  # an explicit unselection always beats seed defaults
         if self.db.execute("SELECT COUNT(*) FROM works").fetchone()[0] >= MAX_ENTRIES:
             raise GoldenError("library entry limit reached")
         try:
             with self.db:
+                if not allow_seed:
+                    self.db.execute(
+                        "DELETE FROM excluded_seed_books WHERE entry_id=?",
+                        (item["entry_id"],)
+                    )
                 self.db.execute("""
                     INSERT INTO works VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """, (item["entry_id"], item["title"], item["author"],
@@ -203,6 +217,32 @@ class GoldenLibrary:
                 """, (item["entry_id"], selection_source, _utc()))
         except sqlite3.IntegrityError:
             return False  # safe/idempotent; no overwrite of user's editorial notes
+        return True
+
+    def remove(self, entry_id, *, owner_confirmed=False):
+        """Unselect a Gold Book: existing note gone; seed cannot restore it."""
+        if self.read_only:
+            raise GoldenError("read-only library")
+        if not owner_confirmed:
+            raise GoldenError("owner must explicitly confirm Gold unselection")
+        if type(entry_id) is not str or not IDENTITY.fullmatch(entry_id):
+            raise GoldenError("invalid unselection ID")
+        with self.db:
+            row = self.db.execute(
+                "SELECT 1 FROM works WHERE entry_id=?", (entry_id,)
+            ).fetchone()
+            if not row:
+                return False
+            self.db.execute("DELETE FROM works WHERE entry_id=?", (entry_id,))
+            if entry_id in {x["entry_id"] for x in SEED_GOLD}:
+                self.db.execute("""
+                    INSERT OR REPLACE INTO excluded_seed_books
+                    VALUES(?,?)
+                """, (entry_id, _utc()))
+            self.db.execute("""
+                INSERT INTO audit(event_name,entry_id,user_selection_origin,created_at)
+                VALUES('owner_unselected',?,?,?)
+            """, (entry_id, SOURCES[1], _utc()))
         return True
 
     def catalog(self, *, kind=None, limit=100):
@@ -264,6 +304,7 @@ class GoldenLibrary:
         return {
             "kind": CANON_VERSION,
             "gold_selected_works": count,
+            "owner_selection_audit_events": audit_count,
             "explicit_selection_provenance_receipts": audit_count,
             "digital_fulltexts_archived": 0,
             "copyrighted_books_mirrored": False,
@@ -305,6 +346,9 @@ def main(argv=None):
     add.add_argument("--why", required=True)
     add.add_argument("--url", default="owner://no-source-link")
     add.add_argument("--owner-confirmed", action="store_true")
+    remove = sub.add_parser("remove")
+    remove.add_argument("--entry-id", required=True)
+    remove.add_argument("--owner-confirmed", action="store_true")
     args = p.parse_args(argv)
     try:
         if args.command == "plan":
@@ -314,6 +358,10 @@ def main(argv=None):
                 if args.command == "status": data = db.status()
                 elif args.command == "catalog": data = db.catalog()
                 elif args.command == "connections": data = db.connections()
+                elif args.command == "remove":
+                    data = {"unselected": db.remove(
+                        args.entry_id, owner_confirmed=args.owner_confirmed
+                    ), "status": db.status()}
                 else:
                     if not args.owner_confirmed:
                         raise GoldenError("adding a Gold item requires explicit owner confirmation")

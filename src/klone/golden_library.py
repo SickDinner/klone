@@ -270,6 +270,74 @@ class GoldenLibrary:
         d["motifs"] = json.loads(d.pop("motifs_json"))
         return d
 
+    def search(self, query, *, limit=40, offset=0):
+        """Bounded read-only metadata search; never article fulltext."""
+        if type(query) is not str or not 2 <= len(query.strip()) <= 160:
+            raise GoldenError("search query must be 2..160 characters")
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise GoldenError("invalid search limit")
+        if type(offset) is not int or not 0 <= offset <= MAX_ENTRIES:
+            raise GoldenError("invalid search offset")
+        words = re.findall(r"(?u)[^\W_]{2,}", query.casefold())[:8]
+        if not words:
+            raise GoldenError("search must contain actual words")
+        filter_one = ("(lower(title) LIKE ? OR lower(author) LIKE ? "
+                      "OR lower(motifs_json) LIKE ?)")
+        sql = "SELECT * FROM works WHERE " + " AND ".join(
+            filter_one for _ in words
+        ) + " ORDER BY publication_year, entry_id LIMIT ? OFFSET ?"
+        params = []
+        for word in words:
+            params += ["%" + word + "%"] * 3
+        params.extend([limit, offset])
+        return {
+            "kind": "klone-golden-library-search-v1",
+            "query": query,
+            "entries": [self._row(row) for row in self.db.execute(sql, params)],
+            "limit": limit, "offset": offset,
+            "scope": "owner_selected_bibliographic_metadata_only",
+            "user_profile_inferred": False,
+            "core_memory_read": False, "core_memory_write": False,
+            "model_api_calls": 0,
+        }
+
+    def revise(self, entry_id, *, motifs=None, why=None,
+               owner_confirmed=False):
+        """Owner corrects a known Gold record; never edits copyrighted text."""
+        if self.read_only:
+            raise GoldenError("read-only library")
+        if not owner_confirmed:
+            raise GoldenError("owner must explicitly confirm Gold revision")
+        old = self.get(entry_id)
+        if old is None:
+            raise GoldenError("cannot revise unknown owner-selected work")
+        if motifs is None and why is None:
+            raise GoldenError("revision requires motif or owner-context change")
+        if motifs is None:
+            motifs = old["motifs"]
+        if type(motifs) not in (tuple, list) or not 1 <= len(motifs) <= 16:
+            raise GoldenError("1..16 curated motifs required")
+        if len(set(motifs)) != len(motifs) or not all(
+            type(x) is str and MOTIF.fullmatch(x) for x in motifs
+        ):
+            raise GoldenError("invalid revised motifs")
+        if why is None:
+            why = old["owner_context"]
+        if type(why) is not str or not 1 <= len(why.strip()) <= 750:
+            raise GoldenError("invalid revised personal meaning note")
+        if old["motifs"] == list(motifs) and old["owner_context"] == why:
+            return False
+        with self.db:
+            self.db.execute("""
+                UPDATE works SET motifs_json=?, owner_context=?
+                WHERE entry_id=?
+            """, (json.dumps(list(motifs),ensure_ascii=False),why,entry_id))
+            self.db.execute("""
+                INSERT INTO audit(event_name,entry_id,user_selection_origin,created_at)
+                VALUES('owner_revised',?,?,?)
+            """, (entry_id, SOURCES[1], _utc()))
+        return True
+
     def connections(self, *, limit=100, scan_cap=300):
         """Reviewable candidate pairs. Bound O(n²) over sampled Gold works.
 
@@ -359,6 +427,13 @@ def main(argv=None):
     add.add_argument("--why", required=True)
     add.add_argument("--url", default="owner://no-source-link")
     add.add_argument("--owner-confirmed", action="store_true")
+    srch = sub.add_parser("search")
+    srch.add_argument("query")
+    revise = sub.add_parser("revise")
+    revise.add_argument("--entry-id", required=True)
+    revise.add_argument("--motifs")
+    revise.add_argument("--why")
+    revise.add_argument("--owner-confirmed", action="store_true")
     remove = sub.add_parser("remove")
     remove.add_argument("--entry-id", required=True)
     remove.add_argument("--owner-confirmed", action="store_true")
@@ -371,6 +446,16 @@ def main(argv=None):
                 if args.command == "status": data = db.status()
                 elif args.command == "catalog": data = db.catalog()
                 elif args.command == "connections": data = db.connections()
+                elif args.command == "search": data = db.search(args.query)
+                elif args.command == "revise":
+                    revised_motifs = (
+                        [x.strip().lower() for x in args.motifs.split(",")]
+                        if args.motifs is not None else None
+                    )
+                    data = {"revised": db.revise(
+                        args.entry_id, motifs=revised_motifs,
+                        why=args.why, owner_confirmed=args.owner_confirmed
+                    ), "status": db.status()}
                 elif args.command == "research":
                     from .golden_research_bridge import research_questions
                     data = research_questions(db)

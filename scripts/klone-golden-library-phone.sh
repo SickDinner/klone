@@ -31,6 +31,21 @@ case "$MODE" in
     PYTHONPATH="$ROOT/src" "$PY" -m klone.golden_library \
       --root "$GOLD" search "$QUERY"
     ;;
+  health)
+    PYTHONPATH="$ROOT/src" "$PY" -m klone.golden_library_maintenance \
+      --root "$GOLD" health
+    ;;
+  export|verify)
+    shift
+    if [ "$MODE" = "export" ]; then
+      # An explicit output path and --owner-confirmed are required.
+      PYTHONPATH="$ROOT/src" "$PY" -m klone.golden_library_maintenance \
+        --root "$GOLD" export "$@"
+    else
+      PYTHONPATH="$ROOT/src" "$PY" -m klone.golden_library_maintenance \
+        --root "$GOLD" verify "$@"
+    fi
+    ;;
   add|remove|revise)
     shift
     # Owner must explicitly provide --owner-confirmed to edit Gold selection.
@@ -38,7 +53,7 @@ case "$MODE" in
       --root "$GOLD" "$MODE" "$@"
     ;;
   *)
-    echo "Käyttö: bash scripts/klone-golden-library-phone.sh [test|init|status|plan|catalog|connections|research|search|add|remove|revise]"
+    echo "Käyttö: bash scripts/klone-golden-library-phone.sh [test|init|status|plan|catalog|connections|research|search|health|export|verify|add|remove|revise]"
     exit 2
     ;;
 esac

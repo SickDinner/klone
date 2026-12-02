@@ -1,6 +1,7 @@
 """KLONE Kultakantiset: local-only GET API and full Mission Control integration."""
 from pathlib import Path
 import tempfile
+import sqlite3
 import unittest
 from unittest.mock import patch
 
@@ -60,6 +61,7 @@ class GoldenLibraryApiTests(unittest.TestCase):
                     "/api/golden-library/catalog",
                     "/api/golden-library/connections",
                     "/api/golden-library/research",
+                    "/api/golden-library/atlas",
                     "/api/golden-library/search",
                     "/api/golden-library/entry/pihkal",
                 ):
@@ -67,6 +69,56 @@ class GoldenLibraryApiTests(unittest.TestCase):
                 self.assertEqual(
                     remote.get("/api/golden-library/plan").status_code, 403
                 )
+
+    def test_local_knowledge_atlas_metadata_links_without_writes(self):
+        from klone.golden_atlas_bridge import atlas_links
+        atlas_root=Path(self.temp.name)/"atlas"
+        atlas_root.mkdir()
+        connection=sqlite3.connect(atlas_root/"wikipedia.sqlite3")
+        connection.execute("""
+            CREATE TABLE articles (
+                language TEXT, page_id INTEGER, title TEXT,
+                revision_id INTEGER, revision_at TEXT,
+                revision_permalink TEXT, contributors_history TEXT,
+                license_name TEXT, license_url TEXT, truncated INTEGER)
+        """)
+        connection.execute("""
+            INSERT INTO articles VALUES (?,?,?,?,?,?,?,?,?,?)
+        """,(
+            "fi",31,"Tietoisuus",31001,"2026-02-01T10:00:00Z",
+            "https://fi.wikipedia.org/w/index.php?oldid=31001",
+            "https://fi.wikipedia.org/w/index.php?title=Tietoisuus&action=history",
+            "CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0/",0
+        ))
+        connection.commit()
+        connection.close()
+        with GoldenLibrary(self.root):
+            pass
+        with patch("klone.golden_library_api.DEFAULT_ROOT",self.root):
+            with patch("klone.golden_atlas_bridge.DEFAULT_ATLAS_ROOT",atlas_root):
+                packet=self.client.get("/api/golden-library/atlas",
+                                       params={"entry_id":"pihkal","language":"fi"})
+                self.assertEqual(packet.status_code,200)
+                data=packet.json()
+                self.assertTrue(data["installed"])
+                self.assertEqual(data["matched_links"][0]["article"]["page_id"],31)
+                self.assertEqual(data["model_api_calls"],0)
+                self.assertFalse(data["article_truth_verified"] if "article_truth_verified" in data
+                                 else data["matched_links"][0]["article_truth_verified"])
+                with self.assertRaises(sqlite3.OperationalError):
+                    ro=sqlite3.connect(
+                        "file:"+str(atlas_root/"wikipedia.sqlite3")+"?mode=ro",uri=True
+                    )
+                    try:
+                        ro.execute("DELETE FROM articles")
+                    finally:
+                        ro.close()
+                self.assertEqual(self.client.get(
+                    "/api/golden-library/atlas",params={"language":"xx"}
+                ).status_code,400)
+                self.assertEqual(self.client.get(
+                    "/api/golden-library/atlas",params={"limit":9000}
+                ).status_code,422)
 
     def test_finnish_research_questions_link_to_narco_without_llm_call(self):
         with GoldenLibrary(self.root):
@@ -152,6 +204,7 @@ class GoldenLibraryApiTests(unittest.TestCase):
         self.assertIn("/api/golden-library/catalog", paths)
         self.assertIn("/api/golden-library/search", paths)
         self.assertIn("/api/golden-library/research", paths)
+        self.assertIn("/api/golden-library/atlas", paths)
         self.assertIn("/narco-goatia", paths)
         self.assertIn("/api/narco-goatia/status", paths)
         self.assertNotIn("/golden-shadow", paths)

@@ -83,8 +83,47 @@ async function loadSearch(){
     $("searchStatus").textContent="Haku epäonnistui: "+err.message;
   }
 }
+async function loadAtlas(){
+  clear("atlasResults");
+  const params=new URLSearchParams({limit:"40"});
+  if($("work").value)params.set("entry_id",$("work").value);
+  if($("atlasLanguage").value)params.set("language",$("atlasLanguage").value);
+  try{
+    const packet=await get("/api/golden-library/atlas?"+params.toString());
+    $("atlasCount").textContent=fmt(packet.matched_count);
+    if(!packet.installed){
+      $("atlasStatus").textContent="Knowledge Atlas -tietokantaa ei ole vielä alustettu tällä laitteella. Yhtään artikkelia ei ole ladattu tämän näkymän kautta.";
+      return;
+    }
+    const parts=[fmt(packet.matched_count)+" todellista revision osumaa"];
+    if(packet.hints_with_no_matching_indexed_page){
+      parts.push(fmt(packet.hints_with_no_matching_indexed_page)+" valittua aiheviitettä ei vielä indeksissä");
+    }
+    if(packet.partial_catalog_scan)parts.push("tarkasteltu vain osa Kultakantisista");
+    if(packet.truncated_results)parts.push("näytetään vain osa osumista");
+    $("atlasStatus").textContent=parts.join(" · ");
+    for(const link of packet.matched_links){
+      const section=write($("atlasResults"),"article","","atlas-link");
+      write(section,"div",link.work_title+" · "+link.curated_theme,"eyebrow");
+      write(section,"h3",link.article.title+" ("+link.article.language+")");
+      write(section,"p","Wikipedia ID "+link.article.page_id+
+        " · revisio "+link.article.revision_id+
+        " · "+link.article.revision_at,"muted");
+      write(section,"p","Lisenssi: "+link.article.license_name+
+        (link.article.stored_article_truncated?" · paikallinen teksti osittainen":""),"muted");
+      sourceLink(section,link.article.revision_url);
+      sourceLink(section,link.article.attribution_url);
+      write(section,"p","Kuratoitu ehdotettu yhteys, ei sisällöllisen tai tieteellisen väitteen vahvistus.","muted");
+    }
+    if(!packet.matched_links.length)write($("atlasResults"),"p",
+      "Valituilla motiiveilla ei löytynyt vielä vastaavia tallennettuja Wikipedia-revisioita.","muted");
+  }catch(err){
+    $("atlasStatus").textContent="Knowledge Atlas -yhteys: "+err.message;
+  }
+}
+$("atlasForm").addEventListener("submit",evt=>{evt.preventDefault();loadAtlas();});
 $("searchForm").addEventListener("submit",evt=>{evt.preventDefault();loadSearch();});
-$("filterForm").addEventListener("submit",evt=>{evt.preventDefault();loadResearch();});
+$("filterForm").addEventListener("submit",evt=>{evt.preventDefault();loadResearch();loadAtlas();});
 async function initialize(){
   try{
     const [status,catalog,edges]=await Promise.all([
@@ -118,7 +157,7 @@ async function initialize(){
     if(!edges.connections.length){
       write($("connections"),"p","Yhteisiä kuratoituja motiiveja ei löytynyt vielä.","muted");
     }
-    await loadResearch();
+    await Promise.all([loadResearch(),loadAtlas()]);
   }catch(err){$("status").textContent="Kirjastoa ei saatu avattua: "+err.message;}
 }
 initialize();

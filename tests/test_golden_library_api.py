@@ -64,6 +64,7 @@ class GoldenLibraryApiTests(unittest.TestCase):
                     "/api/golden-library/atlas",
                     "/api/golden-library/search",
                     "/api/golden-library/health",
+                    "/api/golden-library/overview",
                     "/api/golden-library/entry/pihkal",
                 ):
                     self.assertEqual(remote.get(uri).status_code, 403, uri)
@@ -166,6 +167,29 @@ class GoldenLibraryApiTests(unittest.TestCase):
                 "/api/golden-library/entry/x%27%20OR%201%3D1"
             ).status_code, 400)
 
+    def test_multilibrary_overview_uses_existing_source_databases_only(self):
+        with GoldenLibrary(self.root):
+            pass
+        absent_root=Path(self.temp.name)/"not-installed-atlas"
+        absent_narco=Path(self.temp.name)/"not-installed-narco"
+        with patch("klone.golden_library_api.DEFAULT_ROOT",self.root):
+            with patch("klone.golden_overview.Path") as unused:
+                pass  # The source roots are patched through the function itself below.
+            from klone.golden_overview import overview
+            from klone.golden_library_api import get_overview
+            with patch("klone.golden_library_api.overview",
+                       side_effect=lambda db: overview(
+                           db,atlas_root=absent_root,narco_root=absent_narco)):
+                r=self.client.get("/api/golden-library/overview")
+        self.assertEqual(r.status_code,200)
+        result=r.json()
+        self.assertEqual(result["owner_selected_gold_works"],2)
+        self.assertFalse(result["knowledge_atlas"]["installed"])
+        self.assertFalse(result["narco_goatia"]["installed"])
+        self.assertFalse(absent_root.exists())
+        self.assertFalse(absent_narco.exists())
+        self.assertEqual(result["model_api_calls"],0)
+
     def test_health_read_only_local_check_with_explicit_ui_action(self):
         with GoldenLibrary(self.root):
             pass
@@ -220,6 +244,7 @@ class GoldenLibraryApiTests(unittest.TestCase):
         self.assertIn("/api/golden-library/research", paths)
         self.assertIn("/api/golden-library/atlas", paths)
         self.assertIn("/api/golden-library/health", paths)
+        self.assertIn("/api/golden-library/overview", paths)
         self.assertIn("/narco-goatia", paths)
         self.assertIn("/api/narco-goatia/status", paths)
         self.assertNotIn("/golden-shadow", paths)

@@ -76,6 +76,15 @@ Uusiin teoksiin vaaditaan erillinen omistajan vahvistus
 CLI-komennossa. Kultakantiset eivät kasva automaattisesti
 klikkauksista, hiljaisista suosituksista tai selailuhistoriasta.
 
+Kultakantisen statuksen voi myös peruuttaa nimenomaisella
+omistajan vahvistuksella. Koska PiHKAL ja TiHKAL ovat
+alkuun lisättäviä käyttäjän nimeämiä teoksia, erillinen
+poistamisen tunniste estää niiden automaattisen paluun
+seuraavalla ohjelmakäynnistyksellä. Kirjaston teosmerkintä
+ja siihen kirjoitettu merkityksen syy poistuvat; erillinen
+minimaalinen omistajuus- ja peruuttamisauditointi säilyy.
+
+
 ### Motiiviverkko / hypoteesit
 
 Tässä ensimmäisessä versiossa järjestelmä etsii kahden
@@ -235,6 +244,17 @@ ei suositus eikä todellinen käyttäjän suosikki.
       --motifs "taide,symbolit,muisti" \
       --why "Omistaja valitsi tämän henkilökohtaiseksi perusteokseksi." \
       --owner-confirmed
+
+Kultakantinen voidaan poistaa, jolloin myöskään
+alkusiemennys ei palauta sitä:
+
+    bash scripts/klone-golden-shadow-phone.sh remove \
+      --entry-id pihkal --owner-confirmed
+
+Sitä ennen omistajan on syytä tarkistaa oikea teostunniste;
+poiston jälkeen varsinaista merkitysmerkintää ei palauteta
+automaattisesti. Auditointiin jää minimaalinen teoksen
+ID ja poistotapahtuma.
 
 Julkaisuhenkilöiden, kirjojen tai elokuvien
 siteerausta/kuvien kopiointia ei tehdä tämän

@@ -83,6 +83,38 @@ async function loadSearch(){
     $("searchStatus").textContent="Haku epäonnistui: "+err.message;
   }
 }
+async function loadOverview(){
+  $("overviewFigures").replaceChildren();
+  try{
+    const packet=await get("/api/golden-library/overview");
+    const figures=[
+      [packet.owner_selected_gold_works,"Kultakantiset (omistajan valinnat)"],
+      [packet.knowledge_atlas.distinct_articles,"Knowledge Atlas (Wikipedia-artikkelit)"],
+      [packet.narco_goatia.distinct_concepts,"Narco Goatia (indeksimerkinnät)"]
+    ];
+    for(const [number,label] of figures){
+      const box=write($("overviewFigures"),"div","","stat");
+      write(box,"strong",fmt(number));
+      write(box,"small",label);
+    }
+    const parts=[];
+    if(!packet.knowledge_atlas.installed)parts.push("Knowledge Atlas vielä alustamatta");
+    if(!packet.narco_goatia.installed)parts.push("Narco Goatia vielä alustamatta");
+    if(packet.knowledge_atlas.installed){
+      parts.push("Knowledge Atlas: "+Object.entries(packet.knowledge_atlas.languages)
+        .map(([language,count])=>language+" "+fmt(count)).join(", "));
+      parts.push("tavoite "+fmt(packet.knowledge_atlas.target_articles)+" eri artikkelia, ei vielä väite saavuttamisesta");
+    }
+    if(packet.narco_goatia.installed){
+      parts.push("PsychonautWiki-tunnisteisiin liitettyjä indeksimerkintöjä "+
+        fmt(packet.narco_goatia.psychonautwiki_indexed_entries));
+    }
+    parts.push("ei ulkoisia tiedonkeruita eikä mallikutsuja");
+    $("overviewStatus").textContent=parts.join(" · ");
+  }catch(err){
+    $("overviewStatus").textContent="Tietopankkien yhteenvedon haku epäonnistui: "+err.message;
+  }
+}
 async function loadAtlas(){
   clear("atlasResults");
   const params=new URLSearchParams({limit:"40"});
@@ -171,7 +203,7 @@ async function initialize(){
     if(!edges.connections.length){
       write($("connections"),"p","Yhteisiä kuratoituja motiiveja ei löytynyt vielä.","muted");
     }
-    await Promise.all([loadResearch(),loadAtlas()]);
+    await Promise.all([loadResearch(),loadAtlas(),loadOverview()]);
   }catch(err){$("status").textContent="Kirjastoa ei saatu avattua: "+err.message;}
 }
 initialize();

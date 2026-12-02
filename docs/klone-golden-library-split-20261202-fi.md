@@ -125,3 +125,108 @@ PR #321 sisältää historiallisen prototyypin, jossa kirjastoa ja virtuaalihahm
 7. Omistajan hyväksymä tutkimusnäkymä ja laajan kirjaston tehokkaampi indeksointi.
 
 Kultakantinen on henkilökohtaisen kulttuurin peruskivi, ei KLONEn valta- tai totuuskerros.
+
+
+## 8. Knowledge Atlas - yhdistetään todellisiin lähderevisioihin
+
+Kultakantisen teemoista johdetaan hakuvihjeitä
+paikallisen Knowledge Atlaksen Wikipedia-otsikoihin.
+golden_atlas_bridge.py ei tee verkkohakua,
+kopioi Wikipedian artikkeleita Kultakantisiin,
+alusta tietokantaa tai muokkaa toista tietokantaa.
+
+Sallittu tiedonvälitys: kieli, page ID, revision ID,
+version aikaleima, pysyvä lähde-URL, lisenssi,
+muokkaushistoria ja katkaistun tekstin merkintä.
+
+SQLite avataan mode=ro- ja query_only-tilassa.
+Vain aidot paikalliset artikkeliosumat palautetaan.
+Henkilökohtaisen teoksen ja aiheen välinen motiivi
+on tutkittava yhteysehdotus, ei tieteellinen tulos.
+
+Reitti: /api/golden-library/atlas.
+
+## 9. Mitattava kolmen kirjaston tilanne
+
+golden_overview.py kokoaa vain lukemalla:
+
+- Omistajan valittujen Kultakantisten todellinen lukumäärä.
+- Knowledge Atlaksen tallennetut Wikipedia-artikkelit
+  kielikohtaisine määrineen. 72 000 on tavoite,
+  ei väite ladatusta aineistosta.
+- Narco Goatian paikalliset käsitteet ja
+  indeksoidut PsychonautWiki-lähdeviitteet.
+
+Puuttuva tietokanta näkyy nollana ja tilana
+"ei alustettu", eikä käyttö käynnistä aineiston
+automaattista keräämistä tai mallikutsuja.
+
+Reitti: /api/golden-library/overview.
+
+## 10. Tekninen eheys ja yksityiset varmuuskopiot
+
+golden_library_maintenance.py tarjoaa kolme
+omistajan paikallista ylläpitotoimintoa:
+
+- Health: SQLite quick_check vain lukevana
+  toimintona. Tämä mittaa teknistä eheyttä,
+  ei teosten tai tieteellisten väitteiden totuutta.
+- Export: käyttäjän erikseen vahvistama JSON-vienti
+  uuteen olemassa olevan hakemiston tiedostoon.
+  Oletuksena henkilökohtaisen merkityksen
+  muistiinpanot peitetään. Täysi vienti vaatii
+  erillisen include-personal-notes-valinnan.
+  Tiedostoa ei koskaan ylikirjoiteta.
+  Posix-ympäristössä pyydetään 0600-oikeutta.
+- Verify: SHA-256-tarkisteen vertailu paikalliseen
+  tiedostoon. Tarkiste ei ole aitouden,
+  tieteellisen pätevyyden eikä digitaalisen
+  allekirjoituksen tae, jos joku voi muuttaa
+  myös tarkistetta.
+
+Termux-komennot:
+
+    bash scripts/klone-golden-library-phone.sh health
+
+    mkdir -p ~/klone-var/golden-library/backups
+
+    bash scripts/klone-golden-library-phone.sh export \
+      --output "$HOME/klone-var/golden-library/backups/kultakantiset-oma-v1.json" \
+      --owner-confirmed
+
+    bash scripts/klone-golden-library-phone.sh verify \
+      --file "$HOME/klone-var/golden-library/backups/kultakantiset-oma-v1.json"
+
+Tämä vienti on oletusarvoisesti peitetty.
+Myös teosten nimet ja valinnat voivat olla
+yksityisiä. Älä julkaise vientiä automaattisesti
+GitHubissa, pilvessä tai jaetussa kansiossa.
+Turvallisuussyistä selain ei voi käynnistää
+vientitiedoston luomista.
+
+Reitti: /api/golden-library/health.
+
+## 11. Testaussuunnitelma ennen käyttöönottoa
+
+GitHub Actions ja Termux käyttävät kaikkia
+test_golden_*.py-tiedostoja: Kultakantiset,
+Narco Goatia -viitteet, Knowledge Atlas -silta,
+tietokantojen kattavuus, omistajan peruutusoikeus,
+lähteiden lisenssit, yksityinen varmuuskopiointi,
+tarkisteen muuttumisen havaitseminen,
+SQLite-tilan rajaaminen ja vain localhostissa
+sallittavat henkilökohtaiset kirjaston haut.
+
+Yhteensopivuustestit koskevat myös olemassa
+olevia Narco Goatia-, Knowledge Atlas-
+ja Council72-osajärjestelmiä.
+
+Todellisen GitHub Actions -ajon tulee
+läpäistä testit ennen PR:n yhdistämistä,
+ja vielä erikseen on suoritettava Android 16:n
+Termux-koe käyttäjän omalla puhelimella.
+Koodaussessio ei yksin ole tuotantovarmennus.
+
+Virtuaalihahmot, Satukomitea ja hahmojen
+pelimaailma jäävät kokonaan itsenäiseen
+Android-harrasteprojektiin.

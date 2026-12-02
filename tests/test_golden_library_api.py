@@ -65,7 +65,7 @@ class GoldenLibraryApiTests(unittest.TestCase):
                 ):
                     self.assertEqual(remote.get(uri).status_code, 403, uri)
                 self.assertEqual(
-                    remote.get("/api/golden-library/plan").status_code, 200
+                    remote.get("/api/golden-library/plan").status_code, 403
                 )
 
     def test_finnish_research_questions_link_to_narco_without_llm_call(self):

@@ -289,6 +289,8 @@ class NarcoAtlas:
             (type(revision_id) is not int or revision_id <= 0)):
             raise NarcoAtlasError("invalid revision ID")
         sources = {x["id"]: x for x in SOURCES}
+        if source_id not in sources:
+            raise NarcoAtlasError("unknown source provider")
         source = sources[source_id]
         if type(reason) is not str or len(reason) > 200:
             raise NarcoAtlasError("invalid link provenance")
@@ -589,7 +591,7 @@ class NarcoAtlas:
             raise NarcoAtlasError("category recursion cap reached")
         new_items = 0
         for pid,title in incoming:
-            eid = "pw-" + kind + "-" + str(pid)
+            eid = "pw-" + kind.replace("_", "-") + "-" + str(pid)
             status = self.insert({
                 "entry_id": eid, "kind": kind,
                 "title_original": title,

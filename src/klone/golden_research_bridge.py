@@ -58,11 +58,14 @@ def research_questions(library: GoldenLibrary, *, entry_id=None, limit=30):
         type(entry_id) is str and 2 <= len(entry_id) <= 120
     ):
         raise GoldenError("invalid selected work ID")
-    entries = library.catalog(limit=300)
+    total = library.status()["gold_selected_works"]
     if entry_id is not None:
-        entries = [x for x in entries if x["entry_id"] == entry_id]
-        if not entries:
+        selected = library.get(entry_id)
+        if selected is None:
             raise GoldenError("unknown owner-selected work")
+        entries = [selected]
+    else:
+        entries = library.catalog(limit=300)
     topics = []
     for item in entries:
         for link in BRIDGES:
@@ -82,6 +85,8 @@ def research_questions(library: GoldenLibrary, *, entry_id=None, limit=30):
     return {
         "kind": KIND,
         "work_count": len(entries),
+        "total_selected_works": total,
+        "partial_catalog_scan": entry_id is None and total > len(entries),
         "research_questions": topics[:limit],
         "total_candidates_before_limit": len(topics),
         "no_inference_from_user_health_or_psychology": True,

@@ -25,7 +25,8 @@ from .evidence_io import checked_path
 from .narco_goatia_topics import (
     ALTERED_STATES, COUNCIL_RING_LENSES, EVIDENCE_LEVELS,
     JUNG_CONCEPTS, KIND_ORDER, LICENSE_CHOICES, RESEARCH_LEADS,
-    SOURCES, SUBSTANCES, SUBSTANCE_FAMILIES, VERSION, blueprint,
+    SOURCES, SUBSTANCES, SUBSTANCE_FAMILIES,
+    PSYCHONAUTWIKI_EXACT_IDENTITIES, VERSION, blueprint,
 )
 
 DB_NAME = "narco_goatia.sqlite3"
@@ -590,19 +591,30 @@ class NarcoAtlas:
         ).fetchone()[0] + len(children)) > MAX_CATEGORIES:
             raise NarcoAtlasError("category recursion cap reached")
         new_items = 0
+        linked_curated = 0
         for pid,title in incoming:
-            eid = "pw-" + kind.replace("_", "-") + "-" + str(pid)
-            status = self.insert({
-                "entry_id": eid, "kind": kind,
-                "title_original": title,
-                "title_fi": title,  # NOT falsely presented as translation.
-                "summary_fi": "",
-                "domain": "psychonautwiki_category_index",
-                "evidence_status": "alkuperaislahde_tarkistamatta",
-                "translation_state": "kaannos_odottaa",
-                "origin": "psychonautwiki_category_metadata",
-            })
-            new_items += (status == "inserted")
+            exact_identity = (PSYCHONAUTWIKI_EXACT_IDENTITIES.get(title)
+                              if kind == "substanssi" else None)
+            curated_id = "aine-" + exact_identity if exact_identity else None
+            if curated_id and self.get(curated_id):
+                # Exact-name same substance: attach public source without
+                # duplicating a Finnish editorial entry. Stereo-isomers,
+                # analogues, salts and botanicals never auto-merge.
+                eid = curated_id
+                linked_curated += 1
+            else:
+                eid = "pw-" + kind.replace("_", "-") + "-" + str(pid)
+                status = self.insert({
+                    "entry_id": eid, "kind": kind,
+                    "title_original": title,
+                    "title_fi": title,  # NOT falsely presented as translation.
+                    "summary_fi": "",
+                    "domain": "psychonautwiki_category_index",
+                    "evidence_status": "alkuperaislahde_tarkistamatta",
+                    "translation_state": "kaannos_odottaa",
+                    "origin": "psychonautwiki_category_metadata",
+                })
+                new_items += (status == "inserted")
             self.link(entry_id=eid, source_id="psychonautwiki",
                       url="https://psychonautwiki.org/wiki/" +
                       quote(title.replace(" ", "_"), safe="()_-"),
@@ -621,6 +633,7 @@ class NarcoAtlas:
         return {
             "category": category, "kind": kind,
             "new_metadata_titles": new_items,
+            "linked_existing_curated_substances": linked_curated,
             "subcategories_seen": len(children),
             "more_pages_in_category": cont is not None,
             "full_article_text_copied": False,

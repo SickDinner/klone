@@ -80,6 +80,21 @@ def get_catalog(
         "core_memory_write": False,
     }
 
+@router.get("/search")
+def get_search(
+    request: Request,
+    q: str = Query(min_length=2, max_length=160),
+    limit: int = Query(default=30, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=20000),
+):
+    _local_only(request)
+    try:
+        with _existing() as library:
+            return library.search(q, limit=limit, offset=offset)
+    except GoldenError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
 @router.get("/connections")
 def get_connections(
     request: Request,

@@ -12,6 +12,7 @@ from .golden_library import (
     blueprint,
 )
 from .golden_research_bridge import research_questions
+from .golden_atlas_bridge import atlas_links
 
 router = APIRouter(prefix="/api/golden-library", tags=["golden-library"])
 
@@ -117,6 +118,22 @@ def get_research(
             return research_questions(library, entry_id=entry_id, limit=limit)
     except GoldenError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
+
+@router.get("/atlas")
+def get_atlas_links(
+    request: Request,
+    entry_id: str | None = Query(default=None,max_length=120),
+    language: str | None = Query(default=None, max_length=2),
+    limit: int = Query(default=30, ge=1, le=60),
+):
+    _local_only(request)
+    try:
+        with _existing() as library:
+            return atlas_links(library,entry_id=entry_id,
+                               language=language,limit=limit)
+    except GoldenError as exc:
+        raise HTTPException(status_code=400,detail=str(exc)) from None
+
 
 @router.get("/entry/{entry_id}")
 def get_entry(request: Request, entry_id: str):

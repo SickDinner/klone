@@ -120,6 +120,7 @@ SUBSTANCE_FAMILIES = (
     ("uudet-tutkimusaineet", "Uudet psykoaktiiviset aineet", "new psychoactive substances"),
     ("laakkeet", "Psyykeen vaikuttavat lääkkeet", "psychoactive medicines"),
     ("kasvit-ja-sienet", "Psykoaktiiviset kasvit ja sienet", "psychoactive plants and fungi"),
+    ("atyyppiset-psykedeelit", "Atyyppiset hallusinogeenit", "atypical hallucinogens"),
 )
 
 # Nonexhaustive first metadata seeds. No routes, concentrations, doses,
@@ -144,9 +145,9 @@ SUBSTANCES = (
     ("tramadoli", "Tramadoli", "opioidit"),
     ("morfiini", "Morfiini", "opioidit"),
     ("nikotiini", "Nikotiini", "stimulantit"),
-    ("ibogaiini", "Ibogaiini", "uudet-tutkimusaineet"),
-    ("salvinoriini-a", "Salvinoriini A", "dissosiatiivit"),
-    ("muskariini", "Muskariini", "kasvit-ja-sienet"),
+    ("ibogaiini", "Ibogaiini", "atyyppiset-psykedeelit"),
+    ("salvinoriini-a", "Salvinoriini A", "atyyppiset-psykedeelit"),
+    ("muskimoli", "Muskimoli", "kasvit-ja-sienet"),
 )
 
 # Cross-domain junctions are hypotheses for literature review, not outcomes.

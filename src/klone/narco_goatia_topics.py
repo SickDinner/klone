@@ -23,6 +23,14 @@ LICENSE_CHOICES = (
 
 SOURCES = (
     {
+        "id": "narco_goatia_editorial", "name": "KLONE Narco Goatia - oma suomalainen käsitteistö",
+        "url": "https://github.com/SickDinner/klone",
+        "rights": "own_original_metadata",
+        "reuse": "original_written_finnish_material_no_source_fulltext",
+        "collector": "curated_offline",
+        "scope": "terminology_ontology_and_research_plan",
+    },
+    {
         "id": "psychonautwiki", "name": "PsychonautWiki",
         "url": "https://psychonautwiki.org/wiki/Main_Page",
         "rights": "cc_by_sa_4_unless_excepted",

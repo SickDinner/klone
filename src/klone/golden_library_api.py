@@ -13,6 +13,7 @@ from .golden_library import (
 )
 from .golden_research_bridge import research_questions
 from .golden_atlas_bridge import atlas_links
+from .golden_library_maintenance import health
 
 router = APIRouter(prefix="/api/golden-library", tags=["golden-library"])
 
@@ -58,6 +59,13 @@ def get_status(request: Request):
         result = library.status()
     result["installed"] = True
     return result
+
+@router.get("/health")
+def get_health(request: Request):
+    _local_only(request)
+    with _existing() as library:
+        return health(library)
+
 
 @router.get("/catalog")
 def get_catalog(

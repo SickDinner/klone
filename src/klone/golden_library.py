@@ -110,10 +110,14 @@ def validate_item(item):
     ):
         raise GoldenError("unsafe or duplicate motifs")
     if item["original_url"] != "owner://no-source-link":
-        u = urlsplit(item["original_url"])
-        if (u.scheme != "https" or not u.hostname or
+        try:
+            u = urlsplit(item["original_url"])
+            hostname, port = u.hostname, u.port
+        except ValueError:
+            raise GoldenError("malformed external source URL") from None
+        if (u.scheme != "https" or not hostname or
             u.username is not None or u.password is not None or
-            u.port not in (None, 443) or
+            port not in (None, 443) or
             len(item["original_url"]) > 700):
             raise GoldenError("source URL must be safe HTTPS or owner placeholder")
 

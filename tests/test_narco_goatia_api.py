@@ -41,6 +41,25 @@ class NarcoGoatiaApiTests(unittest.TestCase):
         self.assertIn("permission_required",erowid["rights"])
         self.assertFalse(src.json()["erowid_experience_scraping"])
 
+    def test_original_research_book_outline_endpoint_is_not_a_fake_full_book(self):
+        r=self.client.get("/api/narco-goatia/book")
+        self.assertEqual(r.status_code,200)
+        data=r.json()
+        self.assertEqual(data["volume_count"],12)
+        self.assertEqual(data["chapter_count"],96)
+        self.assertEqual(data["chapters_written"],0)
+        self.assertFalse(data["licensed_source_fulltext_included"])
+
+    def test_full_mission_control_registers_narco_routes_and_static_page(self):
+        from klone.main import create_app
+        app=create_app()
+        paths={getattr(route,"path",None) for route in app.routes}
+        self.assertIn("/narco-goatia",paths)
+        self.assertIn("/api/narco-goatia/status",paths)
+        self.assertIn("/api/narco-goatia/compare",paths)
+        self.assertIn("/api/knowledge-atlas/status",paths)
+        self.assertIn("/council72",paths)
+
     def test_jung_and_research_usable_in_finnish(self):
         with NarcoAtlas(self.root) as atlas:
             self.assertGreater(atlas.status()["distinct_entries"],50)

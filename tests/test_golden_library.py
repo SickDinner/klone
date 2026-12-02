@@ -77,6 +77,16 @@ class GoldenLibraryTests(unittest.TestCase):
         self.assertEqual(before, self.lib.get("pihkal"))
         self.assertEqual(self.lib.status()["explicit_selection_provenance_receipts"], 2)
 
+    def test_full_catalog_can_still_reopen_without_seed_reinsertion(self):
+        from unittest.mock import patch
+        with patch("klone.golden_library.MAX_ENTRIES", 2):
+            with GoldenLibrary(self.root) as db:
+                self.assertEqual(db.status()["gold_selected_works"], 2)
+                with self.assertRaisesRegex(GoldenError, "limit"):
+                    db.add(custom_item(333), selection_source=SOURCES[1])
+            with GoldenLibrary(self.root) as reopened:
+                self.assertEqual(reopened.status()["gold_selected_works"], 2)
+
     def test_owner_confirmed_add_and_metadata_only(self):
         item = custom_item(1)
         self.assertTrue(self.lib.add(item, selection_source=SOURCES[1]))

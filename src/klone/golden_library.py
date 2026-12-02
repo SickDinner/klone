@@ -1,0 +1,339 @@
+"""KLONE Kultakantiset (Golden Library) — owner-selected cultural canon.
+
+A self-contained SQLite metadata library. Gold = an OWNER'S cultural choice,
+not scientific truth, permission, ranking or consent to private profiling.
+No automatic import of books/films, private journals, copyrighted fulltexts,
+user history, substance procedures, GPT calls or core-memory writes.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import sqlite3
+
+DB_NAME = "golden_library.sqlite3"
+CANON_VERSION = "klone-golden-library-v1"
+DEFAULT_ROOT = Path.home() / "klone-var/golden-library"
+MAX_MB = 128
+MAX_ENTRIES = 20_000
+TYPES = ("kirja", "elokuva", "sarja", "musiikki", "peli", "harrastus",
+         "hahmo", "historia", "taide", "muu")
+SOURCES = ("owner_selected_in_conversation_20261202", "owner_explicit_cli")
+REUSE_POLICIES = ("bibliographic_links_only", "own_original_metadata",
+                  "owner_owned_rights_review_required")
+IDENTITY = re.compile(r"[a-z0-9][a-z0-9-]{1,110}\Z")
+MOTIF = re.compile(r"[a-z0-9äöå-]{3,48}\Z", re.I)
+
+# ONLY two works explicitly requested as foundational books by the owner.
+# Copyrighted Part I is not reproduced. Part II online permission is
+# not a blanket right to mirror/translate/redistribute all of Erowid.
+SEED_GOLD = (
+    {
+        "entry_id": "pihkal",
+        "title": "PiHKAL: A Chemical Love Story",
+        "author": "Alexander Shulgin; Ann Shulgin",
+        "publication_year": 1991,
+        "type": "kirja",
+        "motifs": ("psykofarmakologian-historia", "kokemustutkimus",
+                   "tutkimusetiikka", "kulttuurihistoria",
+                   "tietoisuus", "monitieteisyys"),
+        "owner_context": (
+            "Omistajan Kultakantiseksi nimeämä Narco Goatian "
+            "psykonautiikan ja tietoisuudentutkimuksen perusteos."
+        ),
+        "original_url": "https://www.erowid.org/library/books_online/pihkal/pihkal.shtml",
+        "rights_note": (
+            "Ensimmäisen osan tekijänoikeus pidätetty. Toisen osan "
+            "julkaisulupa on selvitettävä käyttötapakohtaisesti; "
+            "Erowidin saatavuus ei yksin oikeuta kopiointiin."
+        ),
+        "digital_access": "part_ii_link_only_part_i_rights_reserved",
+        "source_note": "omistajan_nimeämä_teos",
+    },
+    {
+        "entry_id": "tihkal",
+        "title": "TiHKAL: The Continuation",
+        "author": "Alexander Shulgin; Ann Shulgin",
+        "publication_year": 1997,
+        "type": "kirja",
+        "motifs": ("psykofarmakologian-historia", "kokemustutkimus",
+                   "tutkimusetiikka", "kulttuurihistoria",
+                   "tietoisuus", "monitieteisyys"),
+        "owner_context": (
+            "Omistajan Kultakantiseksi nimeämä teos; historia, "
+            "tietoisuudentutkimus ja tutkimuskirjallisuuden yhteydet."
+        ),
+        "original_url": "https://www.erowid.org/library/books_online/tihkal/tihkal.shtml",
+        "rights_note": (
+            "Ensimmäinen osa suojattu. Toinen osa saatavilla "
+            "Erowidissa erityisin ei-kaupallisin ja attribuutioehdoin; "
+            "suomennoksille ja uudelleenjakelulle lupa tarkistettava."
+        ),
+        "digital_access": "part_ii_special_conditions_part_i_rights_reserved",
+        "source_note": "omistajan_nimeämä_teos",
+    },
+)
+
+class GoldenError(ValueError):
+    pass
+
+
+def _utc():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _digest(obj):
+    return sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False,
+                             separators=(",", ":"), allow_nan=False)
+                  .encode("utf-8")).hexdigest()
+
+
+def validate_item(item):
+    if type(item) is not dict:
+        raise GoldenError("invalid golden library item")
+    if type(item.get("entry_id")) is not str or not IDENTITY.fullmatch(item["entry_id"]):
+        raise GoldenError("invalid id; use lower-case letters, digits and hyphens")
+    if item.get("type") not in TYPES:
+        raise GoldenError("unapproved media kind")
+    for field, cap in (("title", 240), ("author", 240),
+                       ("owner_context", 750), ("rights_note", 750),
+                       ("source_note", 120), ("digital_access", 120),
+                       ("original_url", 700)):
+        value = item.get(field)
+        if type(value) is not str or not 1 <= len(value.strip()) <= cap:
+            raise GoldenError("missing or oversized " + field)
+    if type(item.get("publication_year")) is not int or not (
+            0 <= item["publication_year"] <= 2100):
+        raise GoldenError("invalid publication year")
+    motifs = item.get("motifs")
+    if type(motifs) not in (tuple,list) or not 1 <= len(motifs) <= 16:
+        raise GoldenError("1..16 curated motifs required")
+    if len(set(motifs)) != len(motifs) or not all(
+        type(t) is str and MOTIF.fullmatch(t) for t in motifs
+    ):
+        raise GoldenError("unsafe or duplicate motifs")
+    if not item["original_url"].startswith(("https://", "owner://")):
+        raise GoldenError("source URL must be an HTTPS source or owner placeholder")
+    if "@" in item["original_url"].split("/")[2]:
+        raise GoldenError("embedded URL credentials are forbidden")
+
+
+class GoldenLibrary:
+    def __init__(self, root=None, *, read_only=False):
+        self.root = Path(root or DEFAULT_ROOT).expanduser().resolve()
+        self.path = self.root / DB_NAME
+        self.read_only = bool(read_only)
+        if read_only:
+            if not self.path.is_file():
+                raise GoldenError("Kultakantiset has not been initialized")
+            from urllib.parse import quote
+            self.db = sqlite3.connect(
+                "file:" + quote(str(self.path), safe="/") + "?mode=ro",
+                uri=True, timeout=15
+            )
+            self.db.row_factory = sqlite3.Row
+            return
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(str(self.path), timeout=15)
+        self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("PRAGMA busy_timeout=15000")
+        self.db.executescript("""
+        CREATE TABLE IF NOT EXISTS works(
+            entry_id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            author TEXT NOT NULL,
+            publication_year INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            motifs_json TEXT NOT NULL,
+            owner_context TEXT NOT NULL,
+            original_url TEXT NOT NULL,
+            rights_note TEXT NOT NULL,
+            digital_access TEXT NOT NULL,
+            source_note TEXT NOT NULL,
+            selected_by_owner INTEGER NOT NULL CHECK(selected_by_owner=1),
+            scientific_truth_verified INTEGER NOT NULL CHECK(scientific_truth_verified=0),
+            fulltext_archived INTEGER NOT NULL CHECK(fulltext_archived=0),
+            added_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS audit(
+            audit_id INTEGER PRIMARY KEY,
+            event_name TEXT NOT NULL,
+            entry_id TEXT NOT NULL,
+            user_selection_origin TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        """)
+        for item in SEED_GOLD:
+            self.add(item, selection_source=SOURCES[0], allow_seed=True)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, typ, val, tb):
+        self.db.close()
+
+    def add(self, item, *, selection_source, allow_seed=False):
+        if self.read_only:
+            raise GoldenError("read-only library")
+        if selection_source not in SOURCES:
+            raise GoldenError("selection must be explicit and attributed")
+        if selection_source == SOURCES[0] and not allow_seed:
+            raise GoldenError("conversation owner selections cannot be forged")
+        validate_item(item)
+        if self.db.execute("SELECT COUNT(*) FROM works").fetchone()[0] >= MAX_ENTRIES:
+            raise GoldenError("library entry limit reached")
+        try:
+            with self.db:
+                self.db.execute("""
+                    INSERT INTO works VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """, (item["entry_id"], item["title"], item["author"],
+                      item["publication_year"], item["type"],
+                      json.dumps(item["motifs"], ensure_ascii=False),
+                      item["owner_context"], item["original_url"],
+                      item["rights_note"], item["digital_access"],
+                      item["source_note"], 1, 0, 0, _utc()))
+                self.db.execute("""
+                    INSERT INTO audit(event_name,entry_id,user_selection_origin,created_at)
+                    VALUES('owner_selected',?,?,?)
+                """, (item["entry_id"], selection_source, _utc()))
+        except sqlite3.IntegrityError:
+            return False  # safe/idempotent; no overwrite of user's editorial notes
+        return True
+
+    def catalog(self, *, kind=None, limit=100):
+        if kind is not None and kind not in TYPES:
+            raise GoldenError("unsupported media kind")
+        if type(limit) is not int or not 1 <= limit <= 300:
+            raise GoldenError("invalid result limit")
+        sql = "SELECT * FROM works "
+        params = []
+        if kind:
+            sql += "WHERE kind=? "
+            params.append(kind)
+        sql += "ORDER BY publication_year, entry_id LIMIT ?"
+        params.append(limit)
+        return [self._row(row) for row in self.db.execute(sql, params)]
+
+    @staticmethod
+    def _row(row):
+        d = dict(row)
+        d["motifs"] = json.loads(d.pop("motifs_json"))
+        return d
+
+    def _all(self):
+        return [self._row(x) for x in self.db.execute(
+            "SELECT * FROM works ORDER BY entry_id"
+        ).fetchall()]
+
+    def connections(self, *, limit=100):
+        """Explanatory hypotheses, never confirmed personal psychological traits."""
+        if type(limit) is not int or not 1 <= limit <= 250:
+            raise GoldenError("bad connection limit")
+        rows = self._all()
+        links = []
+        for i, a in enumerate(rows):
+            for b in rows[i+1:]:
+                shared = sorted(set(a["motifs"]) & set(b["motifs"]))
+                if not shared:
+                    continue
+                links.append({
+                    "left": a["entry_id"], "right": b["entry_id"],
+                    "shared_curated_motifs": shared,
+                    "strength": len(shared),
+                    "method": "original_editorial_keyword_overlap",
+                    "status": "tulkinnallinen_yhteys_ei_todistettu",
+                    "psychiatric_inference": False,
+                    "not_an_estimate_of_user_personality": True,
+                })
+        links.sort(key=lambda x: (-x["strength"], x["left"], x["right"]))
+        return {
+            "kind": "klone-golden-connection-map-v1",
+            "connections": links[:limit],
+            "member_preference_inference_without_consent": False,
+            "model_api_calls": 0, "core_memory_write": False,
+        }
+
+    def status(self):
+        count = self.db.execute("SELECT COUNT(*) FROM works").fetchone()[0]
+        audit_count = self.db.execute("SELECT COUNT(*) FROM audit").fetchone()[0]
+        return {
+            "kind": CANON_VERSION,
+            "gold_selected_works": count,
+            "explicit_selection_provenance_receipts": audit_count,
+            "digital_fulltexts_archived": 0,
+            "copyrighted_books_mirrored": False,
+            "selected_means_personal_significance_not_scientific_authority": True,
+            "user_profiler_enabled": False,
+            "private_memory_read": False,
+            "core_memory_write": False, "model_api_calls": 0,
+            "sandbox_separation": True,
+        }
+
+
+def blueprint():
+    return {
+        "kind": CANON_VERSION, "canonical_items_seeded": 2,
+        "media_types_supported": list(TYPES),
+        "motif_linking": "transparent_editorial_overlap_not_user_diagnosis",
+        "owner_control": "only explicitly selected items become gold",
+        "private_personal_profile": "disabled_unless_separate_granular_consent",
+        "collection_policy": "no_fulltext_or_mass_ingestion_without_rights",
+        "pi_ti_hkal_part_ii_links": True,
+        "scientific_truth_verified": False, "core_memory_write": False,
+        "model_api_calls": 0,
+    }
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="KLONE Kultakantiset – omat valinnat")
+    p.add_argument("--root", type=Path, default=DEFAULT_ROOT)
+    sub = p.add_subparsers(dest="command", required=True)
+    for name in ("plan", "status", "catalog", "connections"):
+        sub.add_parser(name)
+    add = sub.add_parser("add")
+    add.add_argument("--entry-id", required=True)
+    add.add_argument("--title", required=True)
+    add.add_argument("--type", choices=TYPES, required=True)
+    add.add_argument("--creator", default="Omistajan valitsema teos")
+    add.add_argument("--year", type=int, default=0)
+    add.add_argument("--motifs", required=True)
+    add.add_argument("--why", required=True)
+    add.add_argument("--url", default="owner://no-source-link")
+    add.add_argument("--owner-confirmed", action="store_true")
+    args = p.parse_args(argv)
+    try:
+        if args.command == "plan":
+            data = blueprint()
+        else:
+            with GoldenLibrary(args.root) as db:
+                if args.command == "status": data = db.status()
+                elif args.command == "catalog": data = db.catalog()
+                elif args.command == "connections": data = db.connections()
+                else:
+                    if not args.owner_confirmed:
+                        raise GoldenError("adding a Gold item requires explicit owner confirmation")
+                    item = {
+                        "entry_id": args.entry_id, "title": args.title,
+                        "author": args.creator, "publication_year": args.year,
+                        "type": args.type,
+                        "motifs": [x.strip().lower() for x in args.motifs.split(",")],
+                        "owner_context": args.why,
+                        "original_url": args.url,
+                        "rights_note": "User selected; verify media rights per item",
+                        "digital_access": "metadata_only_rights_unchecked",
+                        "source_note": "owner_explicit_cli"
+                    }
+                    data = {"inserted": db.add(
+                        item, selection_source=SOURCES[1]), "status": db.status()}
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    except (GoldenError, sqlite3.Error) as e:
+        p.error(str(e))
+
+
+if __name__ == "__main__":
+    main()

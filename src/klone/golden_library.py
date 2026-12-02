@@ -21,7 +21,8 @@ DEFAULT_ROOT = Path.home() / "klone-var/golden-library"
 MAX_MB = 128
 MAX_ENTRIES = 20_000
 TYPES = ("kirja", "elokuva", "sarja", "musiikki", "peli", "harrastus",
-         "hahmo", "historia", "taide", "muu")
+         "hahmo", "historia", "taide", "tieteenala", "henkilö",
+         "paikka", "kulttuuri", "yhteisö", "ilmiö", "idea", "muu")
 SOURCES = ("owner_selected_in_conversation_20261202", "owner_explicit_cli")
 IDENTITY = re.compile(r"[a-z0-9][a-z0-9-]{1,110}\Z")
 MOTIF = re.compile(r"[a-z0-9äöå-]{3,48}\Z", re.I)

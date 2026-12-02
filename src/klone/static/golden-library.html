@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Kultakantiset – KLONE</title>
+<style>
+:root{color-scheme:dark;font:15px/1.53 system-ui,-apple-system,Segoe UI,sans-serif;background:#0d1015;color:#f4efe5}
+*{box-sizing:border-box}body{max-width:1180px;margin:0 auto;padding:18px 17px 80px}
+header{border-bottom:1px solid #554b33;padding:10px 0 23px}
+nav{display:flex;flex-wrap:wrap;gap:15px;font-size:.86rem}
+a{color:#e6c586;overflow-wrap:anywhere}
+h1{font-size:clamp(2.6rem,8vw,5.1rem);letter-spacing:-.065em;line-height:1.04;margin:25px 0 12px}
+h1 em{font-style:normal;color:#e3c179}h2{font-size:1.35rem;margin:5px 0 9px}
+p{color:#bcb9b3;line-height:1.65}b,strong{color:#efe4d0}
+.intro{max-width:810px;font-size:1.07rem}
+.eyebrow{color:#baab8e;font-size:.76rem;letter-spacing:.13em;text-transform:uppercase}
+.notice{border-left:3px solid #cfa969;background:#221f1c;padding:11px 15px;border-radius:4px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:24px 0}
+.stat{border:1px solid #514735;border-radius:12px;padding:17px;background:#1a1b1e}
+.stat strong{display:block;font-size:1.9rem;font-variant-numeric:tabular-nums}
+.stat small{color:#b6ad98}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{padding:21px;border-radius:13px;border:1px solid #4f4638;background:#181b20;margin:16px 0}
+.panel.main{grid-column:span 2}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.book{padding:18px;border-left:5px solid #d6b978;border-top:1px solid #5c503a;border-right:1px solid #5c503a;border-bottom:1px solid #5c503a;border-radius:9px;background:linear-gradient(130deg,#25221d,#191a1d)}
+.book h3{margin:8px 0 3px;font-size:1.16rem}
+.book p{margin:8px 0}.book small{color:#cabf9e}
+.chip{display:inline-block;font-size:.72rem;border:1px solid #786341;border-radius:30px;padding:3px 8px;color:#dac590;margin:2px 3px 2px 0}
+details summary{cursor:pointer;color:#dbc895;margin-top:12px}
+.edge,.question,.atlas-link{padding:15px 0;border-top:1px solid #363940}
+.edge:first-child,.question:first-child{border-top:none}
+.edge strong,.question strong{font-size:1.01rem}
+.question .tag{font-size:.77rem;letter-spacing:.02em;color:#e4c28a}
+.muted{font-size:.87rem;color:#aaa9a4}
+input,select,button{padding:10px 12px;border:1px solid #716b5d;border-radius:8px;background:#21242b;color:#f4efe5;font:inherit;min-width:0}
+form{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
+select{min-width:165px;flex:1}input{flex:2;min-width:180px}
+button{background:#5b4b2b;border-color:#947344;cursor:pointer;font-weight:650}
+button:hover{background:#705b35}
+.footer{margin-top:24px;border-top:1px solid #373b40;padding:15px;color:#aea89a;font-size:.85rem}
+@media(max-width:730px){.layout{grid-template-columns:1fr}.panel.main{grid-column:span 1}.cards{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+<nav><a href="/">KLONE</a><a href="/narco-goatia">Narco Goatia</a><a href="/knowledge-atlas">Knowledge Atlas</a><a href="/council72">Neuvosto 72</a></nav>
+<p class="eyebrow">KLONE / käyttäjän valitsemat perusteokset / itsenäinen tutkimuskirjasto</p>
+<h1>KULTA<em>KANTISET</em></h1>
+<p class="intro">Sinun valitsemasi kirjat, elokuvat, musiikki, pelit ja muut merkitykselliset teokset — niiden keskinäiset yhteydet ja uudet tutkimuskysymykset.</p>
+<p class="notice">Kultakantisuus merkitsee henkilökohtaista merkitystä, ei todennettuja tieteellisiä väitteitä. Täällä ei ole virtuaalihahmoja, automaattista profilointia, aineiden käyttöohjeita eikä pääsyä KLONEn yksityiseen muistiin.</p>
+</header>
+<section class="stats" aria-label="Kirjaston tila">
+<div class="stat"><strong id="goldCount">–</strong><small>Omistajan Kultakantista</small></div>
+<div class="stat"><strong id="edgeCount">–</strong><small>Yhteistä teemaparia</small></div>
+<div class="stat"><strong id="questionCount">–</strong><small>Tutkimuskysymystä</small></div>
+<div class="stat"><strong id="atlasCount">–</strong><small>Wikipedian versio-osumaa</small></div>
+</section>
+<p id="status" class="muted" aria-live="polite">Ladataan paikallista teoskirjastoa…</p>
+<div class="layout">
+<section class="panel main" id="overview">
+<span class="eyebrow">Kaikki tietopankit – mitattu paikallinen tilanne</span>
+<h2>Kolmen kirjaston kokonaisuus</h2>
+<p class="muted">Luvut luetaan tämän laitteen todellisista tietokannoista. Indeksoitu artikkeli, käsitetietue tai Kultakantinen ei tarkoita tieteellisesti vahvistettua tietoa eikä automaattista uusia lähteitä lataavaa toimintaa.</p>
+<div id="overviewFigures" class="stats" aria-live="polite"></div>
+<p id="overviewStatus" class="muted">Tarkistetaan paikallisten hakemistojen olemassaolo…</p>
+</section>
+<section class="panel main" id="shelf">
+<span class="eyebrow">Käyttäjän nimenomaiset valinnat</span>
+<h2>Kultakantinen hylly</h2>
+<p class="muted">Vain sinun valitsemasi teokset saavat tämän erityisaseman. Kirjaluettelo sisältää ainoastaan bibliografista ja alkuperäistä toimituksellista metatietoa, ei luvattomia kopioita.</p>
+<form id="searchForm" role="search">
+<input id="searchQuery" type="search" minlength="2" maxlength="160" placeholder="Hae teosta, tekijää tai teemaa" required>
+<button type="submit">Hae kirjastosta</button>
+</form>
+<p id="searchStatus" class="muted" aria-live="polite"></p>
+<div id="searchResults" class="cards"></div>
+<div id="books" class="cards"></div>
+</section>
+<section class="panel">
+<span class="eyebrow">Merkitysverkosto</span>
+<h2>Teoksia yhdistävät motiivit</h2>
+<p class="muted">Yhtenevät kuratoidut teemat ovat selitettäviä ehdotuksia. Niiden perusteella ei päätellä henkilön luonnetta tai mielenterveyttä.</p>
+<div id="connections"></div>
+</section>
+<section class="panel">
+<span class="eyebrow">Narco Goatia × Kultakantiset</span>
+<h2>Tutkimussillat ja uudet kysymykset</h2>
+<p class="muted">Tutkimussilta on hypoteesin lähtökohta, ei todiste siitä, että teos käsittelee tiettyä aihetta tai vahvistaa tieteellisen väitteen.</p>
+<form id="filterForm">
+<select id="work" aria-label="Rajaa perusteokseen"><option value="">Kaikki valitut teokset</option></select>
+<button type="submit">Näytä yhteydet</button>
+</form>
+<p id="researchStatus" class="muted" aria-live="polite"></p>
+<div id="researchQuestions"></div>
+</section>
+<section class="panel main" id="atlas">
+<span class="eyebrow">Knowledge Atlas × Kultakantiset</span>
+<h2>Wikipedian artikkeleihin johtavat tarkistettavat tutkimuspolut</h2>
+<p class="muted">Tässä näytetään vain jo puhelimen paikalliseen Knowledge Atlakseen indeksoidut artikkelit. Jokainen osuma sisältää artikkelin kieliversion, yksilöidyn revision sekä alkuperäisen lisenssin ja muokkaushistorian. Osuma ei tarkoita tieteellistä vahvistusta eikä teoksen sisällön tutkimista.</p>
+<form id="atlasForm">
+<label for="atlasLanguage" class="muted">Kieli</label>
+<select id="atlasLanguage" aria-label="Wikipedia-artikkelien kielirajaus">
+<option value="">Suomi ja englanti</option>
+<option value="fi">Suomi</option>
+<option value="en">Englanti</option>
+</select>
+<button type="submit">Hae lähteistetyt yhteydet</button>
+</form>
+<p id="atlasStatus" class="muted" aria-live="polite"></p>
+<div id="atlasResults"></div>
+</section>
+</div>
+<section class="panel">
+<h2>Omistajan hallinta ja jatkokehitys</h2>
+<p>Uusi teos lisätään Kultakantiseksi vain erikseen hyväksytyllä paikallisella komennolla. Statuksen voi myös peruuttaa niin, etteivät alkuteokset palaa automaattisesti. Muutokset kirjataan suppeaan auditointiin.</p>
+<p>Jatkossa lisäämme eri mediamuotojen tunnisteet, luvalliset tekstiviitteet, historialliset tulkinnat ja erikseen hyväksyttävät kulttuuriset tutkimusprojektit. Tämä vaihe ei sisällä hahmo- tai pelimoottoria.</p>
+<h3>Tietokannan terveystarkastus</h3>
+<p class="muted">Tämä tarkistaa paikallisen SQLite-rakenteen teknistä eheyttä. Se ei todista kirjojen sisältöä, tieteellisiä tuloksia eikä lähteiden luotettavuutta. Yksikään tarkistuksen tieto ei lähde puhelimestasi ulkoiseen palveluun.</p>
+<button type="button" id="healthButton">Tarkista paikallinen tietokanta</button>
+<p id="healthStatus" class="muted" aria-live="polite"></p>
+<h3>Yksityiset varmuuskopiot</h3>
+<p>Varmuuskopio luodaan vain omistajan nimenomaisella Termux-komennolla. Oletusarvoisesti henkilökohtaiset merkitysmuistiinpanot peitetään. Täysi paikallinen vienti vaatii erillisen valinnan. Selain ei voi käynnistää varmuuskopiointia eikä kopioiden lataamista.</p>
+</section>
+<footer class="footer">Kultakantiset / KLONE. Lähteiden tekijänoikeudet säilyvät niiden omistajilla. Selaus on paikallista ja vain lukevaa; mahdolliset uudet hakemistonimet ovat tutkimusaineistoa, eivät diagnooseja.</footer>
+<script defer src="/static/golden-library-view.js"></script>
+</body>
+</html>

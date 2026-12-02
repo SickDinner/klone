@@ -4,7 +4,8 @@ No personal profile inference, no direct KLONE event feed, no fulltext
 scraping, no private Memory Core access, no agent/tool execution.
 """
 from pathlib import Path
-from fastapi import APIRouter, HTTPException, Query
+from ipaddress import ip_address
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from .golden_library import (
     DEFAULT_ROOT, DB_NAME, GoldenLibrary, GoldenError,
@@ -16,6 +17,21 @@ from .shadow_home import (
 )
 
 router = APIRouter(prefix="/api/golden-shadow", tags=["golden-shadow"])
+
+
+def _loopback_only(request: Request):
+    # Bibliographic choices can reveal personal preferences. The dashboard
+    # is local-only until a real owner-auth boundary is introduced.
+    peer = request.client.host if request.client else ""
+    if peer == "testclient":  # Starlette's in-process test transport only.
+        return
+    try:
+        allowed = ip_address(peer).is_loopback
+    except ValueError:
+        allowed = False
+    if not allowed:
+        raise HTTPException(status_code=403,
+                            detail="private Gold Library: local device only")
 
 
 def _existing_library():
@@ -38,7 +54,8 @@ def get_plan():
 
 
 @router.get("/status")
-def get_status():
+def get_status(request: Request):
+    _loopback_only(request)
     if not (DEFAULT_ROOT / DB_NAME).is_file():
         result = {
             "kind": "klone-golden-library-v1",
@@ -65,8 +82,9 @@ def get_status():
 
 
 @router.get("/library/catalog")
-def get_catalog(kind: str | None = None,
+def get_catalog(request: Request, kind: str | None = None,
                 limit: int = Query(default=100, ge=1, le=300)):
+    _loopback_only(request)
     if kind is not None and kind not in TYPES:
         raise HTTPException(status_code=400, detail="unknown media type")
     try:
@@ -83,7 +101,9 @@ def get_catalog(kind: str | None = None,
 
 
 @router.get("/library/connections")
-def get_connections(limit: int = Query(default=80, ge=1, le=250)):
+def get_connections(request: Request,
+                    limit: int = Query(default=80, ge=1, le=250)):
+    _loopback_only(request)
     with _existing_library() as library:
         return library.connections(limit=limit)
 

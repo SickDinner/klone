@@ -36,14 +36,14 @@ case "$MODE" in
     PYTHONPATH="$ROOT/src" "$PY" -m klone.shadow_home \
       scene --event "$EVENT" --tick "$TICK" --topic "$TOPIC"
     ;;
-  add)
+  add|remove)
     shift
     # Owner must explicitly pass --owner-confirmed in the arguments.
     PYTHONPATH="$ROOT/src" "$PY" -m klone.golden_library \
-      --root "$GOLD" add "$@"
+      --root "$GOLD" "$MODE" "$@"
     ;;
   *)
-    echo "Käyttö: bash scripts/klone-golden-shadow-phone.sh [test|init|status|plan|catalog|connections|cast|scene|add]"
+    echo "Käyttö: bash scripts/klone-golden-shadow-phone.sh [test|init|status|plan|catalog|connections|cast|scene|add|remove]"
     exit 2
     ;;
 esac

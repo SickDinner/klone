@@ -173,6 +173,7 @@ class GoldenLibraryTests(unittest.TestCase):
     def test_bad_source_urls_and_bad_motifs_refused(self):
         for url in [
             "javascript:alert(1)", "https://evil.example:8080/a",
+            "https://evil.example:badport/a",
             "https://evil.example@proxy.example/a", "owner://private-file",
             "https://", "ftp://public.example/file",
         ]:

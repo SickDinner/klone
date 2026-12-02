@@ -35,7 +35,7 @@ jobs:
       - name: Python syntax
         run: python -m compileall -q src tests
       - name: Golden Library privacy, permissions, source and motif tests
-        run: python -m unittest discover -s tests -p "test_golden_library*.py" -v
+        run: python -m unittest discover -s tests -p "test_golden_*.py" -v
       - name: Narco Goatia and Knowledge Atlas regression
         run: |
           python -m unittest discover -s tests -p "test_narco_goatia*.py" -v

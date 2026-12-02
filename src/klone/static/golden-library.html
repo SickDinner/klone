@@ -111,6 +111,12 @@ button:hover{background:#705b35}
 <h2>Omistajan hallinta ja jatkokehitys</h2>
 <p>Uusi teos lisätään Kultakantiseksi vain erikseen hyväksytyllä paikallisella komennolla. Statuksen voi myös peruuttaa niin, etteivät alkuteokset palaa automaattisesti. Muutokset kirjataan suppeaan auditointiin.</p>
 <p>Jatkossa lisäämme eri mediamuotojen tunnisteet, luvalliset tekstiviitteet, historialliset tulkinnat ja erikseen hyväksyttävät kulttuuriset tutkimusprojektit. Tämä vaihe ei sisällä hahmo- tai pelimoottoria.</p>
+<h3>Tietokannan terveystarkastus</h3>
+<p class="muted">Tämä tarkistaa paikallisen SQLite-rakenteen teknistä eheyttä. Se ei todista kirjojen sisältöä, tieteellisiä tuloksia eikä lähteiden luotettavuutta. Yksikään tarkistuksen tieto ei lähde puhelimestasi ulkoiseen palveluun.</p>
+<button type="button" id="healthButton">Tarkista paikallinen tietokanta</button>
+<p id="healthStatus" class="muted" aria-live="polite"></p>
+<h3>Yksityiset varmuuskopiot</h3>
+<p>Varmuuskopio luodaan vain omistajan nimenomaisella Termux-komennolla. Oletusarvoisesti henkilökohtaiset merkitysmuistiinpanot peitetään. Täysi paikallinen vienti vaatii erillisen valinnan. Selain ei voi käynnistää varmuuskopiointia eikä kopioiden lataamista.</p>
 </section>
 <footer class="footer">Kultakantiset / KLONE. Lähteiden tekijänoikeudet säilyvät niiden omistajilla. Selaus on paikallista ja vain lukevaa; mahdolliset uudet hakemistonimet ovat tutkimusaineistoa, eivät diagnooseja.</footer>
 <script defer src="/static/golden-library-view.js"></script>

@@ -59,6 +59,7 @@ Käyttö ja testaus:
     bash scripts/klone-golden-library-phone.sh test || exit 1
     bash scripts/klone-golden-library-phone.sh init || exit 1
     bash scripts/klone-golden-library-phone.sh catalog
+    bash scripts/klone-golden-library-phone.sh search "PiHKAL"
     bash scripts/klone-golden-library-phone.sh connections
     bash scripts/klone-golden-library-phone.sh research
 
@@ -73,6 +74,7 @@ Vain lukevat paikalliset API-reitit:
 - /api/golden-library/plan
 - /api/golden-library/status
 - /api/golden-library/catalog
+- /api/golden-library/search
 - /api/golden-library/entry/{entry_id}
 - /api/golden-library/connections
 - /api/golden-library/research
@@ -91,6 +93,18 @@ Tämä on vain keksitty esimerkki, ei automaattinen käyttäjän suosikki:
       --why "Omistajan itse kuvaama erityinen merkitys." \
       --url "owner://no-source-link" \
       --owner-confirmed
+
+Omistaja voi myös korjata olemassa olevan teoksen omia
+teemoja ja merkityssyytä ilman poistamista:
+
+    bash scripts/klone-golden-library-phone.sh revise \
+      --entry-id pihkal \
+      --motifs "tietoisuus,historia,symbolit" \
+      --why "Omistajan erikseen vahvistama uusi kuvauksensa." \
+      --owner-confirmed
+
+Edellä oleva komento on esimerkki. Älä suorita sitä,
+ellei omistaja oikeasti halua muuttaa tätä teosta.
 
 Omistaja voi myöhemmin käyttää remove-alikomentoa peruuttaakseen statuksen. Tämä ei poista teosta muiden yleissivistyskirjastojen lähdehakemistoista, vain sen erityisaseman Kultakantisissa.
 

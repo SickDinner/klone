@@ -121,6 +121,15 @@ class GoldenAtlasBridgeTests(unittest.TestCase):
         finally:
             db.close()
 
+    def test_corrupted_existing_wikipedia_is_not_rebuilt(self):
+        self.atlas_root.mkdir(parents=True)
+        file=self.atlas_root/"wikipedia.sqlite3"
+        file.write_bytes(b"not-a-real-sqlite-database")
+        before=file.read_bytes()
+        with self.assertRaisesRegex(GoldenError,"unreadable"):
+            atlas_links(self.lib,atlas_root=self.atlas_root)
+        self.assertEqual(file.read_bytes(),before)
+
     def test_bad_preexisting_database_is_rejected_not_reinitialized(self):
         self.atlas_root.mkdir(parents=True)
         file=self.atlas_root/"wikipedia.sqlite3"

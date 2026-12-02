@@ -16,7 +16,7 @@ case "$MODE" in
   test)
     env -u OPENAI_API_KEY -u KLONE_COUNCIL72_CONFIRM_PUBLIC \
       PYTHONPATH="$ROOT/src" "$PY" -m unittest discover \
-      -s tests -p 'test_golden_library*.py' -v
+      -s tests -p 'test_golden_*.py' -v
     ;;
   init|status)
     PYTHONPATH="$ROOT/src" "$PY" -m klone.golden_library \

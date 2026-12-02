@@ -31,7 +31,7 @@ p{color:#bcb9b3;line-height:1.65}b,strong{color:#efe4d0}
 .book p{margin:8px 0}.book small{color:#cabf9e}
 .chip{display:inline-block;font-size:.72rem;border:1px solid #786341;border-radius:30px;padding:3px 8px;color:#dac590;margin:2px 3px 2px 0}
 details summary{cursor:pointer;color:#dbc895;margin-top:12px}
-.edge,.question{padding:15px 0;border-top:1px solid #363940}
+.edge,.question,.atlas-link{padding:15px 0;border-top:1px solid #363940}
 .edge:first-child,.question:first-child{border-top:none}
 .edge strong,.question strong{font-size:1.01rem}
 .question .tag{font-size:.77rem;letter-spacing:.02em;color:#e4c28a}
@@ -57,6 +57,7 @@ button:hover{background:#705b35}
 <div class="stat"><strong id="goldCount">–</strong><small>Omistajan Kultakantista</small></div>
 <div class="stat"><strong id="edgeCount">–</strong><small>Yhteistä teemaparia</small></div>
 <div class="stat"><strong id="questionCount">–</strong><small>Tutkimuskysymystä</small></div>
+<div class="stat"><strong id="atlasCount">–</strong><small>Wikipedian versio-osumaa</small></div>
 </section>
 <p id="status" class="muted" aria-live="polite">Ladataan paikallista teoskirjastoa…</p>
 <div class="layout">
@@ -88,6 +89,22 @@ button:hover{background:#705b35}
 </form>
 <p id="researchStatus" class="muted" aria-live="polite"></p>
 <div id="researchQuestions"></div>
+</section>
+<section class="panel main" id="atlas">
+<span class="eyebrow">Knowledge Atlas × Kultakantiset</span>
+<h2>Wikipedian artikkeleihin johtavat tarkistettavat tutkimuspolut</h2>
+<p class="muted">Tässä näytetään vain jo puhelimen paikalliseen Knowledge Atlakseen indeksoidut artikkelit. Jokainen osuma sisältää artikkelin kieliversion, yksilöidyn revision sekä alkuperäisen lisenssin ja muokkaushistorian. Osuma ei tarkoita tieteellistä vahvistusta eikä teoksen sisällön tutkimista.</p>
+<form id="atlasForm">
+<label for="atlasLanguage" class="muted">Kieli</label>
+<select id="atlasLanguage" aria-label="Wikipedia-artikkelien kielirajaus">
+<option value="">Suomi ja englanti</option>
+<option value="fi">Suomi</option>
+<option value="en">Englanti</option>
+</select>
+<button type="submit">Hae lähteistetyt yhteydet</button>
+</form>
+<p id="atlasStatus" class="muted" aria-live="polite"></p>
+<div id="atlasResults"></div>
 </section>
 </div>
 <section class="panel">

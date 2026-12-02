@@ -60,6 +60,7 @@ class GoldenLibraryApiTests(unittest.TestCase):
                     "/api/golden-library/catalog",
                     "/api/golden-library/connections",
                     "/api/golden-library/research",
+                    "/api/golden-library/search",
                     "/api/golden-library/entry/pihkal",
                 ):
                     self.assertEqual(remote.get(uri).status_code, 403, uri)
@@ -112,6 +113,26 @@ class GoldenLibraryApiTests(unittest.TestCase):
                 "/api/golden-library/entry/x%27%20OR%201%3D1"
             ).status_code, 400)
 
+    def test_local_metadata_search_and_injection_safety(self):
+        with GoldenLibrary(self.root):
+            pass
+        with patch("klone.golden_library_api.DEFAULT_ROOT",self.root):
+            r=self.client.get("/api/golden-library/search",
+                              params={"q":"PiHKAL"})
+            self.assertEqual(r.status_code,200)
+            self.assertEqual(r.json()["entries"][0]["entry_id"],"pihkal")
+            self.assertFalse(r.json()["user_profile_inferred"])
+            self.assertEqual(self.client.get(
+                "/api/golden-library/search",params={"q":"a"}
+            ).status_code,422)
+            self.assertEqual(self.client.get(
+                "/api/golden-library/search",
+                params={"q":"' DROP TABLE works --"}
+            ).json()["entries"],[])
+            self.assertEqual(self.client.get(
+                "/api/golden-library/catalog"
+            ).status_code,200)
+
     def test_status_counts_and_bibliographic_entry_return_only_retrieval(self):
         with GoldenLibrary(self.root):
             pass
@@ -129,6 +150,7 @@ class GoldenLibraryApiTests(unittest.TestCase):
         paths = {getattr(route, "path", None) for route in app.routes}
         self.assertIn("/golden-library", paths)
         self.assertIn("/api/golden-library/catalog", paths)
+        self.assertIn("/api/golden-library/search", paths)
         self.assertIn("/api/golden-library/research", paths)
         self.assertIn("/narco-goatia", paths)
         self.assertIn("/api/narco-goatia/status", paths)

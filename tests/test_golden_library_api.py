@@ -63,6 +63,7 @@ class GoldenLibraryApiTests(unittest.TestCase):
                     "/api/golden-library/research",
                     "/api/golden-library/atlas",
                     "/api/golden-library/search",
+                    "/api/golden-library/health",
                     "/api/golden-library/entry/pihkal",
                 ):
                     self.assertEqual(remote.get(uri).status_code, 403, uri)
@@ -165,6 +166,19 @@ class GoldenLibraryApiTests(unittest.TestCase):
                 "/api/golden-library/entry/x%27%20OR%201%3D1"
             ).status_code, 400)
 
+    def test_health_read_only_local_check_with_explicit_ui_action(self):
+        with GoldenLibrary(self.root):
+            pass
+        with patch("klone.golden_library_api.DEFAULT_ROOT",self.root):
+            result=self.client.get("/api/golden-library/health")
+        self.assertEqual(result.status_code,200)
+        report=result.json()
+        self.assertTrue(report["sqlite_quick_check_ok"])
+        self.assertEqual(report["selected_works"],2)
+        self.assertTrue(report["read_only"])
+        self.assertFalse(report["factual_truth_verified"])
+        self.assertEqual(report["model_api_calls"],0)
+
     def test_local_metadata_search_and_injection_safety(self):
         with GoldenLibrary(self.root):
             pass
@@ -205,6 +219,7 @@ class GoldenLibraryApiTests(unittest.TestCase):
         self.assertIn("/api/golden-library/search", paths)
         self.assertIn("/api/golden-library/research", paths)
         self.assertIn("/api/golden-library/atlas", paths)
+        self.assertIn("/api/golden-library/health", paths)
         self.assertIn("/narco-goatia", paths)
         self.assertIn("/api/narco-goatia/status", paths)
         self.assertNotIn("/golden-shadow", paths)
@@ -222,6 +237,8 @@ class GoldenLibraryApiTests(unittest.TestCase):
         self.assertIn("connect-src 'self'", html)
         self.assertIn("KULTA", html)
         self.assertIn("/api/golden-library/research", js)
+        self.assertIn("/api/golden-library/atlas", js)
+        self.assertIn("/api/golden-library/health", js)
         self.assertIn("textContent", js)
         self.assertNotIn(".innerHTML", js)
         self.assertNotIn("shadow_home", js)

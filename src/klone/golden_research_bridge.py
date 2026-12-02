@@ -6,6 +6,8 @@ No user diary data, network access, model requests or main memory reads.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from .golden_library import GoldenLibrary, GoldenError
 
 KIND = "klone-golden-narco-research-bridges-v1"
@@ -50,7 +52,8 @@ BRIDGES = (
     },
 )
 
-def research_questions(library: GoldenLibrary, *, entry_id=None, limit=30):
+def research_questions(library: GoldenLibrary, *, entry_id=None, limit=30,
+                       narco_root=None):
     """Emit bounded curiosity leads; never claim primary-source validation."""
     if type(limit) is not int or not 1 <= limit <= 100:
         raise GoldenError("invalid research question limit")
@@ -82,6 +85,35 @@ def research_questions(library: GoldenLibrary, *, entry_id=None, limit=30):
                 "work_content_examined": False,
                 "narco_claim_verified": False,
             })
+    # Resolve curated subject IDs against a *real*, installed local
+    # Narco Goatia DB without creating it, writing to it or reaching network.
+    # No scientific validity is implied by an ID being present.
+    from .narco_goatia_atlas import NarcoAtlas, DB_NAME
+    root = Path(narco_root or Path.home() / "klone-var/narco-goatia")
+    installed = (root / DB_NAME).is_file()
+    resolved = 0
+    if installed:
+        with NarcoAtlas(root, read_only=True) as narco:
+            for question in topics:
+                entry = narco.get(question["related_narco_entry_id"])
+                if entry is None:
+                    question["narco_indexed_locally"] = False
+                    continue
+                resolved += 1
+                question["narco_indexed_locally"] = True
+                question["narco_title_fi"] = entry["title_fi"]
+                question["narco_evidence_status"] = entry["evidence_status"]
+                question["narco_translation_state"] = entry["translation_state"]
+                question["narco_public_source_refs"] = [
+                    {"source_id": src["source_id"],
+                     "source_url": src["source_url"],
+                     "rights": src["source_license"]}
+                    for src in entry["sources"][:2]
+                ]
+    else:
+        for question in topics:
+            question["narco_indexed_locally"] = False
+
     return {
         "kind": KIND,
         "work_count": len(entries),
@@ -89,6 +121,9 @@ def research_questions(library: GoldenLibrary, *, entry_id=None, limit=30):
         "partial_catalog_scan": entry_id is None and total > len(entries),
         "research_questions": topics[:limit],
         "total_candidates_before_limit": len(topics),
+        "narco_atlas_installed": installed,
+        "narco_reference_ids_resolved": resolved,
+        "narco_matches_are_index_entries_not_evidence": True,
         "no_inference_from_user_health_or_psychology": True,
         "no_external_content_copied": True,
         "no_automatic_experiment_executed": True,

@@ -150,6 +150,21 @@ SUBSTANCES = (
     ("muskimoli", "Muskimoli", "kasvit-ja-sienet"),
 )
 
+# Curated identity links for EXACT external page titles. Do not equate
+# salts, stereo-isomers, derivatives or broad plant categories to a chemical.
+PSYCHONAUTWIKI_EXACT_IDENTITIES = {
+    "LSD": "lsd", "Ketamine": "ketamiini",
+    "MDMA": "mdma", "DMT": "dmt", "Mescaline": "meskaliini",
+    "Psilocybin": "psilosybiini", "Cannabidiol": "kannabidioli",
+    "Ethanol": "etanoli", "Pregabalin": "pregabaliini",
+    "Tramadol": "tramadoli", "Caffeine": "kofeiini",
+    "Nicotine": "nikotiini", "Morphine": "morfiini",
+    "Cocaine": "kokaiini", "Amphetamine": "amfetamiini",
+    "Methamphetamine": "metamfetamiini",
+    "Ibogaine": "ibogaiini", "Salvinorin A": "salvinoriini-a",
+    "Muscimol": "muskimoli",
+}
+
 # Cross-domain junctions are hypotheses for literature review, not outcomes.
 CROSS_DISCIPLINE_LENSES = (
     "neurotiede", "farmakologia", "psykologia", "psykiatria",

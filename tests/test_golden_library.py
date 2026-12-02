@@ -300,7 +300,7 @@ class GoldenLibraryTests(unittest.TestCase):
         )
         text = script.read_text(encoding="utf-8")
         self.assertIn("klone.golden_library", text)
-        self.assertIn("test_golden_library", text)
+        self.assertIn("test_golden_*.py", text)
         self.assertNotIn("shadow_home", text)
         self.assertNotIn("OPENAI_API_KEY=", text)
         if shutil.which("bash"):

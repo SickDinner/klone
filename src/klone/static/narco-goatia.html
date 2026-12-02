@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Narco Goatia · KLONE Atlas</title>
+<style>
+:root{color-scheme:dark;font:15px/1.53 system-ui,-apple-system,Segoe UI,sans-serif;background:#080e12;color:#e4ede8}
+*{box-sizing:border-box}body{margin:0 auto;padding:0 16px 70px;max-width:1160px}
+a{color:#8fddc4}a:hover{text-decoration:underline}header{border-bottom:1px solid #264039;padding:24px 0 15px}
+.brand{font-size:.77rem;letter-spacing:.18em;color:#9ebcaf;text-transform:uppercase}
+h1{font-size:clamp(2.5rem,8vw,4.7rem);font-weight:780;line-height:1.04;letter-spacing:-.065em;margin:19px 0 12px}
+h1 span{color:#84d8b8}h2{font-size:1.22rem;margin:0 0 12px;letter-spacing:-.025em}
+p{color:#b4c6bf;line-height:1.65}nav{display:flex;gap:15px;flex-wrap:wrap;font-size:.88rem}
+.lede{max-width:830px;font-size:1.1rem}
+.layout{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:27px 0}
+.stat{border:1px solid #2e4941;background:#0f1b1a;border-radius:12px;padding:15px}
+.stat strong{font-size:1.65rem;display:block;font-variant-numeric:tabular-nums}
+.stat small{color:#a7bab1}
+.panel{padding:21px;border-radius:13px;border:1px solid #2c463d;background:#101b1a;margin-top:18px}
+.panel.sub{background:#0d1717}
+.flex{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+form{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+input,select,button{background:#081313;border:1px solid #47665a;color:#e7f2eb;border-radius:8px;padding:10px 12px;font:inherit;min-width:0}
+input[type="search"]{flex:2;min-width:200px}select{flex:1;min-width:180px}
+button{background:#214d3d;border:1px solid #46836d;cursor:pointer;font-weight:650}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:hover{background:#2c6350}
+.tags{font-size:.77rem;color:#97b9ab;letter-spacing:.02em}
+.small{font-size:.84rem;color:#a8b7ae}
+.card{border-top:1px solid #28443a;padding:15px 0}
+.card:first-child{border-top:0}.card h3{margin:0 0 6px;font-size:1.04rem}
+.card p{margin:5px 0 9px;white-space:pre-wrap;overflow-wrap:anywhere}
+.card .source-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.section-label{font-size:.75rem;letter-spacing:.15em;text-transform:uppercase;color:#7db69e;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.warning{border-left:3px solid #e1ba7a;padding:10px 14px;background:#1f2017;border-radius:4px;color:#e9d8b3}
+details summary{cursor:pointer;color:#a5d7c3;margin-bottom:8px}footer{margin-top:30px;font-size:.83rem;color:#93aaa0}
+@media(max-width:720px){.layout{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<nav><a href="/">KLONE Mission Control</a><a href="/knowledge-atlas">Knowledge Atlas</a><a href="/council72">Neuvosto 72</a><a href="#jung">Jung</a><a href="#sources">Lähteet</a></nav>
+<p class="brand">KLONE / POIKKEAVAT TAJUNNANTILAT / VERSIO 0.1</p>
+<h1>NARCO <span>GOATIA</span></h1>
+<p class="lede">Psykonautiikan, muuttuneiden tajunnantilojen, neurotieteiden, filosofian ja C. G. Jungin elämäntyön vertaileva suomalainen tutkimusatlas.</p>
+<p class="warning">Tämä on tutkimuksellinen hakemisto, ei päihteiden käyttöohje tai lääketieteellinen hoitosuositus. Kokemuskertomus, hypoteesi ja kontrolloitu tutkimus merkitään eri evidenssiluokkiin.</p>
+</header>
+<section class="layout" aria-label="Atlas-tilanne">
+<div class="stat"><strong id="entryCount">–</strong><small>Hakemistomerkintöjä</small></div>
+<div class="stat"><strong id="substCount">–</strong><small>Substanssimerkintöjä</small></div>
+<div class="stat"><strong id="jungCount">–</strong><small>Jungin käsitteitä</small></div>
+<div class="stat"><strong id="pendingCount">–</strong><small>Suomennosta odottaa</small></div>
+</section>
+<section class="panel" id="search">
+<div class="section-label">Tietokanta ja lähdevertailu</div>
+<h2>Hae substansseista, ilmiöistä ja tutkimuksesta</h2>
+<p class="small">Haku käyttää vain puhelimen paikallista Narco Goatia -tietokantaa. Hakutulos näyttää tiedon alkuperän ja suomennoksen laadun.</p>
+<form id="searchForm" role="search">
+<input id="query" type="search" placeholder="Esim. arkkityyppi, ketamiini, hallusinaatio, uni" required minlength="2" maxlength="180">
+<select id="kind" aria-label="Rajaa aihe"><option value="">Kaikki alat</option><option value="substanssi">Substanssit</option><option value="subjektiivinen_vaikutus">Subjektiiviset vaikutukset</option><option value="tajunnantila">Tajunnantilat</option><option value="jung_kasite">Jungin käsitteet</option><option value="tutkimus">Tutkimukset</option><option value="kasitteet">Luokitukset</option></select>
+<button id="searchButton" type="submit">Hae</button>
+</form>
+<p id="searchStatus" aria-live="polite" class="small">Ladataan atlas.</p>
+<div id="results"></div>
+</section>
+<div class="grid">
+<section class="panel sub" id="jung">
+<div class="section-label">Analyyttinen psykologia</div><h2>C. G. Jungin ajatusmaailma</h2>
+<p>Varjo, persona, minuus, individuaatio, arkkityypit, kollektiivinen tiedostamaton, synkronisiteetti, unet ja symbolit. Teoriat erotetaan empiirisistä havainnoista.</p>
+<div id="jungItems"></div>
+</section>
+<section class="panel sub" id="research">
+<div class="section-label">Tutkimuskirjasto</div><h2>Neurotiede ja nykyiset tutkimusviitteet</h2>
+<p>Bibliografiset aloituspisteet — tutkimusten johtopäätökset vaativat menetelmä-, laatu- ja julkaisukohtaisen tarkistuksen.</p>
+<div id="researchItems"></div>
+</section>
+</div>
+<section class="panel" id="council">
+<div class="section-label">Neuvosto 72 / rajattu tutkimus</div><h2>Näkökulmat, ei keinotekoinen yksimielisyys</h2>
+<p>Yhdeksän rinkiä tarkastelee samaa aihetta eri tieteenaloista. Jungin tulkinta merkitään erikseen ja kaikki lähdeviitteet säilyvät.</p>
+<form id="councilForm">
+<input id="councilQuestion" type="search" placeholder="Esim. uni, arkkityyppi, dissosiaatio" required minlength="2" maxlength="180">
+<select id="ring" aria-label="Valitse neuvostorinki">
+<option value="1">Rinki 1 – kieli ja viestintä</option><option value="2">Rinki 2 – arvot ja luovuus</option><option value="3">Rinki 3 – muisti ja merkitys</option><option value="4">Rinki 4 – resurssit</option><option value="5">Rinki 5 – turvallisuus</option><option value="6">Rinki 6 – tutkimus ja hypoteesit</option><option value="7">Rinki 7 – tekniikka</option><option value="8">Rinki 8 – todistus ja etiikka</option><option value="9">Rinki 9 – synteesi</option></select>
+<button type="submit">Muodosta lukupaketti</button>
+</form>
+<p id="councilStatus" aria-live="polite" class="small"></p>
+<div id="councilResults"></div>
+</section>
+<section class="panel" id="sources">
+<div class="section-label">Aineiston alkuperä ja lisenssit</div>
+<h2>PsychonautWiki, Erowid ja tutkimustieto</h2>
+<p>PsychonautWikin luokitus- ja nimiketietoja kerätään rajatusti. Erowidin kokemustekstejä ei kopioida tai louhita ilman oikeudenhaltijan nimenomaista lupaa. Jungin alkuperäisteosten ja tutkimusartikkeleiden tekijänoikeudet tarkistetaan erikseen.</p>
+<div id="sourceItems"></div>
+</section>
+<footer>© Narco Goatia / KLONE – alkuperäinen suomalainen metatietopalvelu. Lähdetekstien oikeudet säilyvät niiden omistajilla. Ei ulkoista verkkokeräystä, käyttäjän kokemuspäiväkirjoja eikä GPT-kutsuja tässä käyttöliittymässä.</footer>
+<script defer src="/static/narco-goatia-view.js"></script>
+</body>
+</html>

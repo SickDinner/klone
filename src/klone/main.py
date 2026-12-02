@@ -11,6 +11,7 @@ from .council72_api import router as council_router
 from .limbo_external_api import router as limbo_external_router
 from .limbo_atlas_api import router as limbo_atlas_router
 from .knowledge_atlas_api import router as knowledge_atlas_router
+from .narco_goatia_api import router as narco_goatia_router
 from .audit import AuditService
 from .config import Settings, load_settings, settings
 from .contracts import APP_VERSION, BOOTSTRAP_TASK_ID
@@ -108,6 +109,7 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     app.include_router(limbo_external_router)
     app.include_router(limbo_atlas_router)
     app.include_router(knowledge_atlas_router)
+    app.include_router(narco_goatia_router)
     app.include_router(v1_router)
 
     @app.get("/", include_in_schema=False)
@@ -136,6 +138,10 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     @app.get("/knowledge-atlas", include_in_schema=False)
     def knowledge_atlas_dashboard() -> FileResponse:
         return FileResponse(STATIC_DIR / "knowledge-atlas.html")
+
+    @app.get("/narco-goatia", include_in_schema=False)
+    def narco_goatia_dashboard() -> FileResponse:
+        return FileResponse(STATIC_DIR / "narco-goatia.html")
 
     return app
 

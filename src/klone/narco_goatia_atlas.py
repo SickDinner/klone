@@ -281,6 +281,9 @@ class NarcoAtlas:
 
     def link(self, *, entry_id, source_id, url, page_id=None,
              revision_id=None, reason="source_reference"):
+        sources = {x["id"]: x for x in SOURCES}
+        if source_id not in sources:
+            raise NarcoAtlasError("unknown source provider")
         _safe_source_url(source_id, url)
         if (page_id is not None and
             (type(page_id) is not int or page_id <= 0)):
@@ -288,9 +291,6 @@ class NarcoAtlas:
         if (revision_id is not None and
             (type(revision_id) is not int or revision_id <= 0)):
             raise NarcoAtlasError("invalid revision ID")
-        sources = {x["id"]: x for x in SOURCES}
-        if source_id not in sources:
-            raise NarcoAtlasError("unknown source provider")
         source = sources[source_id]
         if type(reason) is not str or len(reason) > 200:
             raise NarcoAtlasError("invalid link provenance")

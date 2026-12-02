@@ -38,7 +38,8 @@ def _existing():
     return GoldenLibrary(DEFAULT_ROOT, read_only=True)
 
 @router.get("/plan")
-def get_plan():
+def get_plan(request: Request):
+    _local_only(request)
     return blueprint()
 
 @router.get("/status")

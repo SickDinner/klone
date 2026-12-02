@@ -1,0 +1,46 @@
+name: Kultakantiset / Golden Library regression
+
+on:
+  push:
+    branches:
+      - feat/klone-golden-library-only-20261202
+  pull_request:
+    paths:
+      - "src/klone/golden_*"
+      - "src/klone/static/golden-library*"
+      - "tests/test_golden_library*"
+      - "scripts/klone-golden-library-phone.sh"
+      - ".github/workflows/golden-library-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  golden:
+    name: Golden Library / Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install KLONE and HTTP test dependencies
+        run: python -m pip install -e '.[test]'
+      - name: Python syntax
+        run: python -m compileall -q src tests
+      - name: Golden Library privacy, permissions, source and motif tests
+        run: python -m unittest discover -s tests -p "test_golden_library*.py" -v
+      - name: Narco Goatia and Knowledge Atlas regression
+        run: |
+          python -m unittest discover -s tests -p "test_narco_goatia*.py" -v
+          python -m unittest discover -s tests -p "test_knowledge_atlas*.py" -v
+      - name: Council72 research quality regression
+        run: python -m unittest discover -s tests -p "test_council72_quality_debate.py" -v
+      - name: Android script syntax
+        run: bash -n scripts/klone-golden-library-phone.sh

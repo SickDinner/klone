@@ -14,6 +14,7 @@ from .golden_library import (
 from .golden_research_bridge import research_questions
 from .golden_atlas_bridge import atlas_links
 from .golden_library_maintenance import health
+from .golden_overview import overview
 
 router = APIRouter(prefix="/api/golden-library", tags=["golden-library"])
 
@@ -59,6 +60,13 @@ def get_status(request: Request):
         result = library.status()
     result["installed"] = True
     return result
+
+@router.get("/overview")
+def get_overview(request: Request):
+    _local_only(request)
+    with _existing() as library:
+        return overview(library)
+
 
 @router.get("/health")
 def get_health(request: Request):
